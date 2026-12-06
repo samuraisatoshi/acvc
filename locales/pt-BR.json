@@ -193,5 +193,11 @@
   "after_named": "O que veio depois: {names}",
   "assistant_pack": "O contrato para outro agente sai de `acvc assistant`, no idioma deste computador. Quem tem o MCP do ASB envia o array documents para rag.index e depois busca com rag.search.",
   "assistant_index": "Se esta sessão tem o MCP do ASB, envie o array documents para rag.index uma vez. A busca seguinte usa rag.search.",
-  "when_assistant": "Devolve o contrato operacional no idioma deste computador, pronto para rag.index."
+  "when_assistant": "Devolve o contrato operacional no idioma deste computador, pronto para rag.index.",
+  "map_screen": "Mapa",
+  "map_needs_score": "O mapa aparece depois de uma medição completa.",
+  "tui_counts": "hipóteses {total} · fronteira {frontier} · rejeitadas {rejected}",
+  "tui_keys": "1-6 caixa · ↑↓ move · Enter abre · d compara · / busca · a eixos · PgUp/PgDn rola · ? ajuda · q sai",
+  "tui_help_title": "Teclas",
+  "map_selected": "selecionada"
 }

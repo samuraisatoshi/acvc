@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+mod cloud;
 mod context;
 mod exchange;
 mod materialize;

@@ -69,6 +69,14 @@ pub struct FrontierRow {
 }
 
 #[derive(Clone, Debug)]
+pub struct CloudPoint {
+    pub variant: Hash,
+    pub claim: String,
+    pub status: &'static str,
+    pub metrics: Option<BTreeMap<String, f64>>,
+}
+
+#[derive(Clone, Debug)]
 pub struct MetricGap {
     pub name: String,
     pub direction: Direction,
