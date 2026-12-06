@@ -1,6 +1,6 @@
 use std::process::Command;
 
-use acvc_domain::{Error, Result};
+use acvc_domain::{Error, INVALID_ARGUMENTS, Result, UNKNOWN_TOOL, coded};
 use serde_json::{Map, Value, json};
 
 struct Field {
@@ -31,11 +31,11 @@ pub fn call(name: &str, arguments: &Value) -> Result<(bool, String)> {
     let tool = TOOLS
         .iter()
         .find(|tool| tool.name == name)
-        .ok_or_else(|| Error::new("unknown tool").ctx("tool", name))?;
+        .ok_or_else(|| coded(&UNKNOWN_TOOL, "unknown tool").ctx("tool", name))?;
     let input = match arguments {
         Value::Object(map) => map,
         Value::Null => &Map::new(),
-        _ => return Err(Error::new("tool arguments must be an object").ctx("tool", name)),
+        _ => return Err(coded(&INVALID_ARGUMENTS, "tool arguments must be an object").ctx("tool", name)),
     };
     let argv = argv_of(tool, input)?;
     let exe =
@@ -90,7 +90,7 @@ fn optional(input: &Map<String, Value>, name: &str) -> Result<Option<String>> {
     match input.get(name) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(value)) => Ok(Some(value.clone())),
-        Some(_) => Err(Error::new("argument must be a string").ctx("field", name)),
+        Some(_) => Err(coded(&INVALID_ARGUMENTS, "argument must be a string").ctx("field", name)),
     }
 }
 
@@ -101,10 +101,10 @@ fn repeated(input: &Map<String, Value>, name: &str) -> Result<Vec<String>> {
             .iter()
             .map(|item| match item {
                 Value::String(value) => Ok(value.clone()),
-                _ => Err(Error::new("argument must be a string").ctx("field", name)),
+                _ => Err(coded(&INVALID_ARGUMENTS, "argument must be a string").ctx("field", name)),
             })
             .collect(),
-        Some(_) => Err(Error::new("argument must be an array").ctx("field", name)),
+        Some(_) => Err(coded(&INVALID_ARGUMENTS, "argument must be an array").ctx("field", name)),
     }
 }
 

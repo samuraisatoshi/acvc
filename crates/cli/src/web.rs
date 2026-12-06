@@ -6,7 +6,6 @@ use std::process::Command;
 use std::time::Duration;
 
 use acvc_domain::{Error, Result};
-use serde_json::{Map, Value, json};
 
 use crate::args::Format;
 use crate::present;
@@ -115,11 +114,7 @@ fn route(
 }
 
 fn error_json(err: &Error) -> String {
-    let mut context = Map::new();
-    for (key, value) in &err.context {
-        context.insert(key.clone(), Value::String(value.clone()));
-    }
-    json!({"error": err.message, "context": context}).to_string()
+    crate::error_body::body(err).to_string()
 }
 
 fn json_or_cli(repo: &Option<PathBuf>, args: &[&str]) -> Result<(u16, &'static str, String)> {
