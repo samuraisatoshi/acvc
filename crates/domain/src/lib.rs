@@ -6,6 +6,7 @@ mod campaign;
 mod codec;
 mod diff;
 mod error;
+mod error_code;
 mod exchange;
 mod hash;
 mod index;
@@ -25,6 +26,9 @@ mod variant;
 pub use campaign::{Direction, MetricSpec, validate_campaign_name, validate_schema};
 pub use diff::{TreeDiff, diff_trees};
 pub use error::{Error, Result};
+pub use error_code::{
+    CATALOG, Code, INVALID_ARGUMENTS, UNCLASSIFIED, UNKNOWN_METHOD, UNKNOWN_TOOL, coded, lookup,
+};
 pub use exchange::missing_hashes;
 pub use hash::Hash;
 pub use index::{FileStat, Fingerprint, IndexEntry, decode_index, encode_index, same_stat};
