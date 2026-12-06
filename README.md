@@ -136,9 +136,7 @@ Need both. An agent can try things inside a container-use environment. The attem
 
 ## License
 
-Use, study, and modification for research are allowed when the result is not a commercial product. Commercial use is not granted. That includes freeware, freemium, and research whose purpose is to produce commercial software. Those uses need written authorization from Samuraisatoshi. See `LICENSE`.
-
-The third case below is a commercial SaaS question. Running it as a real product requires that written authorization. The commands themselves are the same.
+ACVC is released under the BSD 3-Clause License. You may use, study, modify, and distribute it, including for commercial purposes, when you keep the copyright notice, the list of conditions, and the disclaimer. See `LICENSE`.
 
 ## Case A. A mathematical problem
 
@@ -287,8 +285,6 @@ acvc --format text promote --variant <blend> --git .
 ## Case C. SQL or a document store for a restaurant SaaS
 
 You are choosing the database behind ticket sales. The HTTP API and the tests stay the same. SQL and a document store are two later attempts at that one question. A campaign has one first version, not two.
-
-This comparison is about a commercial product. Using ACVC to build that product needs written authorization from the author. See `LICENSE`.
 
 The metrics are the tail latency, lost writes during a partition, and the monthly bill. Lower is better on all three.
 

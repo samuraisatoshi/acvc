@@ -136,9 +136,7 @@ Precisa dos dois. Um agente pode experimentar dentro de um environment do contai
 
 ## Licença
 
-Uso, estudo e modificação para pesquisa são permitidos quando o resultado não é um produto comercial. Uso comercial não é concedido. Isso inclui freeware, freemium e pesquisa cujo objetivo é gerar software comercial. Esses usos precisam de autorização por escrito de Samuraisatoshi. Veja `LICENSE`.
-
-O terceiro caso abaixo é uma pergunta de SaaS comercial. Executá-lo como produto real exige essa autorização por escrito. Os comandos são os mesmos.
+O ACVC é publicado sob a BSD 3-Clause License. Você pode usar, estudar, modificar e distribuir, inclusive para fins comerciais, desde que conserve o aviso de direitos autorais, a lista de condições e a isenção de garantia. Veja `LICENSE`.
 
 ## Caso A. Um problema matemático
 
@@ -287,8 +285,6 @@ acvc --format text promote --variant <mistura> --git .
 ## Caso C. SQL ou banco de documentos num SaaS de restaurante
 
 Você está escolhendo o banco por trás da venda de comandas. A API HTTP e os testes continuam os mesmos. SQL e um banco de documentos são duas tentativas posteriores dessa única pergunta. Uma campanha tem uma primeira versão, não duas.
-
-Esta comparação é sobre um produto comercial. Usar o ACVC para construir esse produto precisa de autorização por escrito do autor. Veja `LICENSE`.
 
 As métricas são a latência de cauda, as escritas perdidas durante uma partição e a conta mensal. Menor é melhor nas três.
 
