@@ -3,7 +3,7 @@ use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 use acvc_domain::{
-    DirectoryScan, Error, FileStat, Fingerprint, ListedFile, Result, valid_relative,
+    DirectoryScan, FileStat, Fingerprint, ListedFile, Result, valid_relative,
 };
 use memmap2::Mmap;
 
@@ -39,7 +39,7 @@ impl DirectoryScan for WorkspaceFs {
         let meta = fs::symlink_metadata(path).map_err(|err| io_err(err, "stat", path))?;
         if meta.file_type().is_symlink() {
             return Err(
-                Error::new("symlink is not supported").ctx("path", path.display().to_string())
+                acvc_domain::coded(&acvc_domain::INVALID_INPUT, "symlink is not supported").ctx("path", path.display().to_string())
             );
         }
         Ok(stat_of(&meta))
@@ -59,7 +59,7 @@ fn ignore_rules(root: &Path) -> Result<Vec<String>> {
             continue;
         }
         if !valid_relative(line) {
-            return Err(Error::new("invalid ignore path")
+            return Err(acvc_domain::coded(&acvc_domain::INVALID_INPUT, "invalid ignore path")
                 .ctx("line", (number + 1).to_string())
                 .ctx("path", line));
         }
@@ -71,11 +71,11 @@ fn ignore_rules(root: &Path) -> Result<Vec<String>> {
 fn relative_of(root: &Path, path: &Path) -> Result<String> {
     let relative = path
         .strip_prefix(root)
-        .map_err(|_| Error::new("path escapes root").ctx("path", path.display().to_string()))?;
+        .map_err(|_| acvc_domain::coded(&acvc_domain::INVALID_INPUT, "path escapes root").ctx("path", path.display().to_string()))?;
     relative
         .to_str()
         .map(|value| value.replace('\\', "/"))
-        .ok_or_else(|| Error::new("path is not utf-8").ctx("path", path.display().to_string()))
+        .ok_or_else(|| acvc_domain::coded(&acvc_domain::INVALID_INPUT, "path is not utf-8").ctx("path", path.display().to_string()))
 }
 
 fn ignored(path: &str, rules: &[String]) -> bool {
@@ -89,13 +89,13 @@ fn walk(root: &Path, dir: &Path, rules: &[String], out: &mut Vec<ListedFile>) ->
     for entry in entries {
         let entry = entry.map_err(|err| io_err(err, "read dir", dir))?;
         let name = entry.file_name().into_string().map_err(|_| {
-            Error::new("file name is not utf-8").ctx("path", entry.path().display().to_string())
+            acvc_domain::coded(&acvc_domain::INVALID_INPUT, "file name is not utf-8").ctx("path", entry.path().display().to_string())
         })?;
         let path = entry.path();
         let meta = fs::symlink_metadata(&path).map_err(|err| io_err(err, "stat", &path))?;
         if meta.file_type().is_symlink() {
             return Err(
-                Error::new("symlink is not supported").ctx("path", path.display().to_string())
+                acvc_domain::coded(&acvc_domain::INVALID_INPUT, "symlink is not supported").ctx("path", path.display().to_string())
             );
         }
         let relative = relative_of(root, &path)?;
@@ -113,7 +113,7 @@ fn walk(root: &Path, dir: &Path, rules: &[String], out: &mut Vec<ListedFile>) ->
             continue;
         }
         if !valid_relative(&relative) {
-            return Err(Error::new("invalid relative path").ctx("path", relative));
+            return Err(acvc_domain::coded(&acvc_domain::INVALID_INPUT, "invalid relative path").ctx("path", relative));
         }
         out.push(ListedFile {
             path: relative,

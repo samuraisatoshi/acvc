@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use acvc_domain::{Error, Hash, Result, StoredTrial, Trial, TrialStore};
+use acvc_domain::{Hash, Result, StoredTrial, Trial, TrialStore};
 use rusqlite::{Connection, params};
 
 use crate::error::sql_err;
@@ -12,7 +12,7 @@ impl TrialStore for Graph {
     fn insert_trial(&self, trial: &Trial, now: i64) -> Result<Hash> {
         let id = trial.id();
         let nonce = i64::try_from(trial.nonce)
-            .map_err(|_| Error::new("trial nonce does not fit sqlite"))?;
+            .map_err(|_| acvc_domain::coded(&acvc_domain::INVALID_INPUT, "trial nonce does not fit sqlite"))?;
         let conn = self.lock()?;
         let tx = conn
             .unchecked_transaction()
@@ -26,7 +26,7 @@ impl TrialStore for Graph {
             )
             .map_err(|err| sql_err(err, "trial variant"))?;
         if exists == 0 {
-            return Err(Error::new("variant not found").ctx("variant", variant));
+            return Err(acvc_domain::coded(&acvc_domain::NOT_FOUND, "variant not found").ctx("variant", variant));
         }
         let already: i64 = tx
             .query_row(
@@ -79,7 +79,7 @@ impl TrialStore for Graph {
 
     fn reject(&self, variant: &Hash, reason: &str, now: i64) -> Result<()> {
         if reason.trim().is_empty() {
-            return Err(Error::new("rejection reason is empty"));
+            return Err(acvc_domain::coded(&acvc_domain::INVALID_INPUT, "rejection reason is empty"));
         }
         let conn = self.lock()?;
         let tx = conn
@@ -123,7 +123,7 @@ fn load_trial(
     created_at: i64,
 ) -> Result<StoredTrial> {
     let nonce = u64::try_from(nonce)
-        .map_err(|_| Error::new("stored nonce is negative").ctx("trial", id))?;
+        .map_err(|_| acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "stored nonce is negative").ctx("trial", id))?;
     let mut stmt = conn
         .prepare("SELECT name, value FROM trial_metrics WHERE trial = ?1 ORDER BY name")
         .map_err(|err| sql_err(err, "trial metrics"))?;
@@ -141,7 +141,7 @@ fn load_trial(
         metrics: pairs.into_iter().collect::<BTreeMap<_, _>>(),
     };
     if trial.id().to_hex() != id {
-        return Err(Error::new("stored trial id does not match canonical id").ctx("trial", id));
+        return Err(acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "stored trial id does not match canonical id").ctx("trial", id));
     }
     Ok(StoredTrial { trial, created_at })
 }

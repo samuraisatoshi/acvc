@@ -27,7 +27,9 @@ pub use campaign::{Direction, MetricSpec, validate_campaign_name, validate_schem
 pub use diff::{TreeDiff, diff_trees};
 pub use error::{Error, Result};
 pub use error_code::{
-    CATALOG, Code, INVALID_ARGUMENTS, UNCLASSIFIED, UNKNOWN_METHOD, UNKNOWN_TOOL, coded, lookup,
+    ALREADY_EXISTS, CATALOG, CONFLICT, Code, GIT_FAILURE, INTEGRITY_FAILURE, INTERNAL,
+    INVALID_ARGUMENTS, INVALID_INPUT, IO_FAILURE, NOT_FOUND, STORE_SQL, UNCLASSIFIED,
+    UNKNOWN_METHOD, UNKNOWN_TOOL, coded, lookup,
 };
 pub use exchange::missing_hashes;
 pub use hash::Hash;

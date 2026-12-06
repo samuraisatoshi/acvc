@@ -88,7 +88,7 @@ impl Objects {
             }
             let (kind, payload) = objects::read_record(&self.log_path(), offset, len)?;
             if kind != 0 || Hash::blob(&payload) != hash {
-                return Err(acvc_domain::Error::new("cold blob mismatch").ctx("hash", hex));
+                return Err(acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "cold blob mismatch").ctx("hash", hex));
             }
             let compressed = deflate(&payload)?;
             let at = file
@@ -137,7 +137,7 @@ impl Objects {
         for (hex, offset, len, kind) in rows {
             let (actual, payload) = objects::read_record(&self.log_path(), offset, len)?;
             if actual != kind {
-                return Err(acvc_domain::Error::new("hot object kind mismatch").ctx("hash", hex));
+                return Err(acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "hot object kind mismatch").ctx("hash", hex));
             }
             out.write_all(&[kind])
                 .map_err(|err| io_err(err, "write log", &next))?;
@@ -180,7 +180,7 @@ pub(crate) fn read_packed(path: &Path, located: &Located) -> Result<(u8, Vec<u8>
     let raw_len = u64::from_le_bytes(raw_buf);
     let comp_len = u64::from_le_bytes(comp_buf);
     if raw_len != located.len || comp_len != located.clen || kind[0] != located.kind {
-        return Err(acvc_domain::Error::new("pack record mismatch"));
+        return Err(acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "pack record mismatch"));
     }
     let mut compressed = vec![0u8; comp_len as usize];
     file.read_exact(&mut compressed)
@@ -205,7 +205,7 @@ fn mark_packed(
         .map_err(|err| sql_err(err, "mark packed"))?;
     if changed != 1 {
         return Err(
-            acvc_domain::Error::new("packed blob missing from index").ctx("hash", hash.to_hex())
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "packed blob missing from index").ctx("hash", hash.to_hex())
         );
     }
     Ok(())
@@ -260,7 +260,7 @@ fn open_pack(path: &Path) -> Result<File> {
         .map_err(|err| io_err(err, "read pack", path))?;
     if &magic != PACK_HEADER {
         return Err(
-            acvc_domain::Error::new("bad pack magic").ctx("path", path.display().to_string())
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "bad pack magic").ctx("path", path.display().to_string())
         );
     }
     Ok(file)
@@ -294,7 +294,7 @@ fn index_pack(path: &Path) -> Result<BTreeMap<Hash, Indexed>> {
         .map_err(|err| io_err(err, "read pack", path))?;
     if &magic != PACK_HEADER {
         return Err(
-            acvc_domain::Error::new("bad pack magic").ctx("path", path.display().to_string())
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "bad pack magic").ctx("path", path.display().to_string())
         );
     }
     let mut pos = 8u64;
@@ -317,7 +317,7 @@ fn index_pack(path: &Path) -> Result<BTreeMap<Hash, Indexed>> {
         let comp_len = u64::from_le_bytes(comp_buf);
         let next = pos + RECORD_HEAD + comp_len;
         if next > len {
-            return Err(acvc_domain::Error::new("truncated pack").ctx("offset", pos));
+            return Err(acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "truncated pack").ctx("offset", pos));
         }
         out.insert(
             Hash::from_bytes(hash_buf),
@@ -352,7 +352,7 @@ fn index_log(path: &Path) -> Result<BTreeMap<Hash, Indexed>> {
         let hash = match kind {
             0 => Hash::blob(&payload),
             1 => Hash::tree(&payload),
-            other => return Err(acvc_domain::Error::new("unknown object kind").ctx("kind", other)),
+            other => return Err(acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "unknown object kind").ctx("kind", other)),
         };
         out.insert(
             hash,
@@ -372,16 +372,16 @@ fn deflate(raw: &[u8]) -> Result<Vec<u8>> {
     let mut enc = ZlibEncoder::new(Vec::new(), Compression::default());
     enc.write_all(raw)
         .and_then(|_| enc.finish())
-        .map_err(|err| acvc_domain::Error::new(err.to_string()).ctx("op", "deflate"))
+        .map_err(|err| acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, err.to_string()).ctx("op", "deflate"))
 }
 
 fn inflate(compressed: &[u8], raw_len: usize) -> Result<Vec<u8>> {
     let mut dec = ZlibDecoder::new(compressed);
     let mut out = Vec::new();
     dec.read_to_end(&mut out)
-        .map_err(|err| acvc_domain::Error::new(err.to_string()).ctx("op", "inflate"))?;
+        .map_err(|err| acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, err.to_string()).ctx("op", "inflate"))?;
     if out.len() != raw_len {
-        return Err(acvc_domain::Error::new("inflated length mismatch").ctx("len", out.len()));
+        return Err(acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "inflated length mismatch").ctx("len", out.len()));
     }
     Ok(out)
 }

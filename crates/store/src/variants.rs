@@ -1,4 +1,4 @@
-use acvc_domain::{Error, Hash, Premise, Result, StoredVariant, Variant, VariantStore};
+use acvc_domain::{Hash, Premise, Result, StoredVariant, Variant, VariantStore};
 use rusqlite::{Connection, params};
 
 use crate::error::sql_err;
@@ -15,7 +15,7 @@ impl VariantStore for Graph {
             .map_err(|err| sql_err(err, "variant tx"))?;
         if let Some(existing) = campaign_of(&tx, &id)? {
             if existing != campaign {
-                return Err(Error::new("variant belongs to another campaign")
+                return Err(acvc_domain::coded(&acvc_domain::CONFLICT, "variant belongs to another campaign")
                     .ctx("variant", id.to_hex())
                     .ctx("campaign", existing));
             }
@@ -29,7 +29,7 @@ impl VariantStore for Graph {
             )
             .map_err(|err| sql_err(err, "campaign lookup"))?;
         if found == 0 {
-            return Err(Error::new("campaign not found").ctx("campaign", campaign));
+            return Err(acvc_domain::coded(&acvc_domain::NOT_FOUND, "campaign not found").ctx("campaign", campaign));
         }
         tx.execute(
             "INSERT INTO variants(id, campaign, tree, edge, claim, intent, agent, created_at, revises) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
@@ -75,7 +75,7 @@ impl VariantStore for Graph {
         if prefix.len() < 8 || prefix.len() > 64 || !prefix.chars().all(|ch| ch.is_ascii_hexdigit())
         {
             return Err(
-                Error::new("variant prefix must be 8 to 64 hex chars").ctx("prefix", prefix)
+                acvc_domain::coded(&acvc_domain::INVALID_INPUT, "variant prefix must be 8 to 64 hex chars").ctx("prefix", prefix)
             );
         }
         let conn = self.lock()?;
@@ -89,9 +89,9 @@ impl VariantStore for Graph {
             .collect::<rusqlite::Result<_>>()
             .map_err(|err| sql_err(err, "resolve"))?;
         match ids.as_slice() {
-            [] => Err(Error::new("variant not found").ctx("prefix", prefix)),
+            [] => Err(acvc_domain::coded(&acvc_domain::NOT_FOUND, "variant not found").ctx("prefix", prefix)),
             [one] => Hash::parse(one),
-            _ => Err(Error::new("variant prefix is ambiguous").ctx("prefix", prefix)),
+            _ => Err(acvc_domain::coded(&acvc_domain::INVALID_INPUT, "variant prefix is ambiguous").ctx("prefix", prefix)),
         }
     }
 
@@ -144,7 +144,7 @@ pub(crate) fn load_variant(conn: &Connection, id: &str) -> Result<StoredVariant>
     let (campaign, tree, edge, claim, intent, agent, created_at, revises) = match row {
         Ok(value) => value,
         Err(rusqlite::Error::QueryReturnedNoRows) => {
-            return Err(Error::new("variant not found").ctx("variant", id));
+            return Err(acvc_domain::coded(&acvc_domain::NOT_FOUND, "variant not found").ctx("variant", id));
         }
         Err(err) => return Err(sql_err(err, "load variant")),
     };

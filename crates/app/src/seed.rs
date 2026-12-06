@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use acvc_domain::{
-    EdgeKind, Error, ListedFile, PlannedFile, Premise, Result, Variant, rebuild_merkle,
+    EdgeKind, ListedFile, PlannedFile, Premise, Result, Variant, rebuild_merkle,
 };
 
 use crate::pathutil::join_rel;
@@ -42,7 +42,7 @@ impl App {
             None,
             &files,
             &dirty,
-            &mut |_| Err(Error::new("seed has no previous tree")),
+            &mut |_| Err(acvc_domain::coded(&acvc_domain::CONFLICT, "seed has no previous tree")),
             &mut |entries| self.ports.objects.put_tree(entries),
         )?;
         let variant = Variant {
@@ -63,7 +63,7 @@ impl App {
             .iter()
             .any(|stored| stored.variant.id().ok() == Some(id));
         if !existing.is_empty() && !same {
-            return Err(Error::new("campaign already has an origin")
+            return Err(acvc_domain::coded(&acvc_domain::ALREADY_EXISTS, "campaign already has an origin")
                 .ctx("campaign", request.campaign)
                 .ctx("fix", "record from the parent workspace"));
         }

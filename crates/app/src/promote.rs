@@ -21,7 +21,7 @@ impl App {
     pub fn promote_git(&self, variant: &Hash, dest: &Path) -> Result<PromoteReport> {
         if !self.ports.git.is_work_tree(dest)? {
             return Err(
-                acvc_domain::Error::new("destination is not a git work tree")
+                acvc_domain::coded(&acvc_domain::INVALID_INPUT, "destination is not a git work tree")
                     .ctx("path", dest.display().to_string()),
             );
         }

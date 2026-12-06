@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use acvc_domain::{Error, GitPort, Result};
+use acvc_domain::{GitPort, Result};
 
 #[derive(Debug, Default)]
 pub struct GitProcess;
@@ -14,7 +14,7 @@ impl GitPort for GitProcess {
             .args(["rev-parse", "--is-inside-work-tree"])
             .output()
             .map_err(|err| {
-                Error::new(err.to_string())
+                acvc_domain::coded(&acvc_domain::GIT_FAILURE, err.to_string())
                     .ctx("op", "git rev-parse")
                     .ctx("path", path.display().to_string())
             })?;
@@ -29,7 +29,7 @@ impl GitPort for GitProcess {
         author: &str,
     ) -> Result<()> {
         if files.is_empty() {
-            return Err(Error::new("no files to commit").ctx("path", repo.display().to_string()));
+            return Err(acvc_domain::coded(&acvc_domain::CONFLICT, "no files to commit").ctx("path", repo.display().to_string()));
         }
         let spec = files.iter().fold(String::new(), |mut acc, file| {
             acc.push_str(file);
@@ -38,7 +38,7 @@ impl GitPort for GitProcess {
         });
         let add = git_stdin(repo, &["add", "--pathspec-from-file=-"], spec.as_bytes())?;
         if !add.status.success() {
-            return Err(Error::new("git add failed")
+            return Err(acvc_domain::coded(&acvc_domain::GIT_FAILURE, "git add failed")
                 .ctx("stderr", String::from_utf8_lossy(&add.stderr).trim())
                 .ctx("path", repo.display().to_string()));
         }
@@ -47,13 +47,13 @@ impl GitPort for GitProcess {
             .arg(repo)
             .args(["diff", "--cached", "--quiet"])
             .status()
-            .map_err(|err| Error::new(err.to_string()).ctx("op", "git diff"))?;
+            .map_err(|err| acvc_domain::coded(&acvc_domain::GIT_FAILURE, err.to_string()).ctx("op", "git diff"))?;
         match diff.code() {
             Some(0) => {
-                return Err(Error::new("nothing to commit").ctx("path", repo.display().to_string()));
+                return Err(acvc_domain::coded(&acvc_domain::CONFLICT, "nothing to commit").ctx("path", repo.display().to_string()));
             }
             Some(1) => {}
-            _ => return Err(Error::new("git diff failed").ctx("path", repo.display().to_string())),
+            _ => return Err(acvc_domain::coded(&acvc_domain::GIT_FAILURE, "git diff failed").ctx("path", repo.display().to_string())),
         }
         let author = author.replace(['\n', '\r'], " ");
         let commit = Command::new("git")
@@ -67,9 +67,9 @@ impl GitPort for GitProcess {
             .arg("-m")
             .arg(message)
             .output()
-            .map_err(|err| Error::new(err.to_string()).ctx("op", "git commit"))?;
+            .map_err(|err| acvc_domain::coded(&acvc_domain::GIT_FAILURE, err.to_string()).ctx("op", "git commit"))?;
         if !commit.status.success() {
-            return Err(Error::new("git commit failed")
+            return Err(acvc_domain::coded(&acvc_domain::GIT_FAILURE, "git commit failed")
                 .ctx("stderr", String::from_utf8_lossy(&commit.stderr).trim())
                 .ctx("path", repo.display().to_string()));
         }
@@ -87,16 +87,16 @@ fn git_stdin(repo: &Path, args: &[&str], stdin: &[u8]) -> Result<std::process::O
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|err| {
-            Error::new(err.to_string())
+            acvc_domain::coded(&acvc_domain::GIT_FAILURE, err.to_string())
                 .ctx("op", "git")
                 .ctx("path", repo.display().to_string())
         })?;
     if let Some(mut pipe) = child.stdin.take() {
         use std::io::Write;
         pipe.write_all(stdin)
-            .map_err(|err| Error::new(err.to_string()).ctx("op", "git stdin"))?;
+            .map_err(|err| acvc_domain::coded(&acvc_domain::GIT_FAILURE, err.to_string()).ctx("op", "git stdin"))?;
     }
     child
         .wait_with_output()
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "git wait"))
+        .map_err(|err| acvc_domain::coded(&acvc_domain::GIT_FAILURE, err.to_string()).ctx("op", "git wait"))
 }

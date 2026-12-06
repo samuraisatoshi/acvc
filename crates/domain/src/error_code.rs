@@ -36,8 +36,76 @@ pub const INVALID_ARGUMENTS: Code = Code {
     retryable: false,
 };
 
+pub const NOT_FOUND: Code = Code {
+    id: "not_found",
+    hint: "Check the id, name or path; the list command shows what exists.",
+    retryable: false,
+};
+
+pub const ALREADY_EXISTS: Code = Code {
+    id: "already_exists",
+    hint: "Use the existing item, or choose a new name.",
+    retryable: false,
+};
+
+pub const INVALID_INPUT: Code = Code {
+    id: "invalid_input",
+    hint: "Fix the argument named in the context and send it again.",
+    retryable: false,
+};
+
+pub const CONFLICT: Code = Code {
+    id: "conflict",
+    hint: "The stored state does not allow this request; change the request, not the store.",
+    retryable: false,
+};
+
+pub const INTEGRITY_FAILURE: Code = Code {
+    id: "integrity_failure",
+    hint: "Stored data does not match its hash or format. Do not retry; run the integrity check.",
+    retryable: false,
+};
+
+pub const IO_FAILURE: Code = Code {
+    id: "io_failure",
+    hint: "A file operation failed; check the path and its permissions.",
+    retryable: false,
+};
+
+pub const STORE_SQL: Code = Code {
+    id: "store_sql",
+    hint: "The database returned an error; run the command again, and report it if it repeats.",
+    retryable: false,
+};
+
+pub const GIT_FAILURE: Code = Code {
+    id: "git_failure",
+    hint: "A git command failed; check the repository with git status, then retry.",
+    retryable: false,
+};
+
+pub const INTERNAL: Code = Code {
+    id: "internal",
+    hint: "An internal state was lost, usually after a crash. Run the command again in a new process.",
+    retryable: true,
+};
+
 /// Every code the program can return. Adding one means adding it here.
-pub const CATALOG: &[&Code] = &[&UNCLASSIFIED, &UNKNOWN_METHOD, &UNKNOWN_TOOL, &INVALID_ARGUMENTS];
+pub const CATALOG: &[&Code] = &[
+    &UNCLASSIFIED,
+    &UNKNOWN_METHOD,
+    &UNKNOWN_TOOL,
+    &INVALID_ARGUMENTS,
+    &NOT_FOUND,
+    &ALREADY_EXISTS,
+    &INVALID_INPUT,
+    &CONFLICT,
+    &INTEGRITY_FAILURE,
+    &IO_FAILURE,
+    &STORE_SQL,
+    &GIT_FAILURE,
+    &INTERNAL,
+];
 
 pub fn lookup(id: &str) -> Option<&'static Code> {
     CATALOG.iter().copied().find(|code| code.id == id)

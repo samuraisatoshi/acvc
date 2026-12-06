@@ -13,7 +13,7 @@ impl CheckoutWrite for WorkspaceFs {
         if path.exists() {
             let mut entries = fs::read_dir(path).map_err(|err| io_err(err, "read dir", path))?;
             if entries.next().is_some() {
-                return Err(acvc_domain::Error::new("destination is not empty")
+                return Err(acvc_domain::coded(&acvc_domain::CONFLICT, "destination is not empty")
                     .ctx("path", path.display().to_string()));
             }
         } else {

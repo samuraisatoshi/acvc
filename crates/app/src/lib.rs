@@ -67,6 +67,6 @@ impl App {
             .repo
             .to_str()
             .map(str::to_string)
-            .ok_or_else(|| acvc_domain::Error::new("repo path is not utf-8"))
+            .ok_or_else(|| acvc_domain::coded(&acvc_domain::INVALID_INPUT, "repo path is not utf-8"))
     }
 }
