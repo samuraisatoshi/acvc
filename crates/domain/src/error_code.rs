@@ -78,6 +78,12 @@ pub const STORE_SQL: Code = Code {
     retryable: false,
 };
 
+pub const STORE_BUSY: Code = Code {
+    id: "store_busy",
+    hint: "Another writer holds the store. Wait, then send the same command again.",
+    retryable: true,
+};
+
 pub const GIT_FAILURE: Code = Code {
     id: "git_failure",
     hint: "A git command failed; check the repository with git status, then retry.",
@@ -86,8 +92,8 @@ pub const GIT_FAILURE: Code = Code {
 
 pub const INTERNAL: Code = Code {
     id: "internal",
-    hint: "An internal state was lost, usually after a crash. Run the command again in a new process.",
-    retryable: true,
+    hint: "An internal state was lost. Run the command in a new process; report it if it repeats.",
+    retryable: false,
 };
 
 /// Every code the program can return. Adding one means adding it here.
@@ -103,6 +109,7 @@ pub const CATALOG: &[&Code] = &[
     &INTEGRITY_FAILURE,
     &IO_FAILURE,
     &STORE_SQL,
+    &STORE_BUSY,
     &GIT_FAILURE,
     &INTERNAL,
 ];
