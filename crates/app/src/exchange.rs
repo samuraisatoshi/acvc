@@ -26,9 +26,11 @@ impl App {
         let stored = self.ports.variants.get_variant(id)?;
         let canonical = stored.variant.canonical()?;
         if stored.variant.id()? != *id {
-            return Err(
-                acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "stored variant does not match its id").ctx("variant", id.to_hex())
-            );
+            return Err(acvc_domain::coded(
+                &acvc_domain::INTEGRITY_FAILURE,
+                "stored variant does not match its id",
+            )
+            .ctx("variant", id.to_hex()));
         }
         Ok(Offer {
             variant: *id,
@@ -72,15 +74,22 @@ impl App {
         for object in objects {
             let stored = self.ports.objects.put_object(object.kind, &object.bytes)?;
             if stored != object.hash {
-                return Err(acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "object hash mismatch").ctx("hash", object.hash.to_hex()));
+                return Err(acvc_domain::coded(
+                    &acvc_domain::INTEGRITY_FAILURE,
+                    "object hash mismatch",
+                )
+                .ctx("hash", object.hash.to_hex()));
             }
         }
         self.require_closure(variant.tree)?;
         let graph = match self.ports.variants.get_variant(&id) {
             Ok(existing) => {
                 if existing.variant.canonical()? != canonical {
-                    return Err(acvc_domain::coded(&acvc_domain::CONFLICT, "refusing to rewrite stored variant")
-                        .ctx("variant", id.to_hex()));
+                    return Err(acvc_domain::coded(
+                        &acvc_domain::CONFLICT,
+                        "refusing to rewrite stored variant",
+                    )
+                    .ctx("variant", id.to_hex()));
                 }
                 "unchanged"
             }
@@ -123,7 +132,10 @@ impl App {
             return Ok(());
         }
         if kind != 0 {
-            return Err(acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "unknown object kind").ctx("kind", kind));
+            return Err(
+                acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "unknown object kind")
+                    .ctx("kind", kind),
+            );
         }
         objects.push(ObjectBytes { hash, kind, bytes });
         Ok(())
@@ -137,7 +149,10 @@ impl App {
                 continue;
             }
             if !self.ports.objects.has_object(&hash)? {
-                return Err(acvc_domain::coded(&acvc_domain::NOT_FOUND, "missing object").ctx("hash", hash.to_hex()));
+                return Err(
+                    acvc_domain::coded(&acvc_domain::NOT_FOUND, "missing object")
+                        .ctx("hash", hash.to_hex()),
+                );
             }
             let (kind, bytes) = self.ports.objects.read_object(&hash)?;
             if kind == 1 {

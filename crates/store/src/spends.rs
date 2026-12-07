@@ -13,7 +13,9 @@ impl SpendStore for Graph {
         note: &str,
         now: i64,
     ) -> Result<()> {
-        let tokens = i64::try_from(tokens).map_err(|_| acvc_domain::coded(&acvc_domain::INVALID_INPUT, "token count is too large"))?;
+        let tokens = i64::try_from(tokens).map_err(|_| {
+            acvc_domain::coded(&acvc_domain::INVALID_INPUT, "token count is too large")
+        })?;
         let conn = self.lock()?;
         conn.execute(
             "INSERT INTO spends(campaign, agent, tokens, note, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -48,8 +50,12 @@ impl SpendStore for Graph {
             .map(|(agent, tokens, note, created_at)| {
                 Ok(Spend {
                     agent,
-                    tokens: u64::try_from(tokens)
-                        .map_err(|_| acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "stored token count is negative"))?,
+                    tokens: u64::try_from(tokens).map_err(|_| {
+                        acvc_domain::coded(
+                            &acvc_domain::INTEGRITY_FAILURE,
+                            "stored token count is negative",
+                        )
+                    })?,
                     note,
                     created_at,
                 })

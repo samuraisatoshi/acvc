@@ -35,7 +35,10 @@ pub(crate) fn fts_query(query: &str) -> Result<String> {
         .map(|token| format!("\"{token}\"*"))
         .collect();
     if parts.is_empty() {
-        return Err(acvc_domain::coded(&acvc_domain::INVALID_INPUT, "empty recall query"));
+        return Err(acvc_domain::coded(
+            &acvc_domain::INVALID_INPUT,
+            "empty recall query",
+        ));
     }
     Ok(parts.join(" AND "))
 }

@@ -23,7 +23,10 @@ pub struct Opened {
 pub fn init_repo(repo: &Path) -> Result<Opened> {
     let acvc = repo.join(".acvc");
     if acvc.exists() {
-        return Err(acvc_domain::coded(&acvc_domain::ALREADY_EXISTS, "repo already initialized").ctx("path", repo.display().to_string()));
+        return Err(
+            acvc_domain::coded(&acvc_domain::ALREADY_EXISTS, "repo already initialized")
+                .ctx("path", repo.display().to_string()),
+        );
     }
     fs::create_dir_all(&acvc).map_err(|err| crate::error::io_err(err, "create", &acvc))?;
     open_acvc(repo)
@@ -32,7 +35,10 @@ pub fn init_repo(repo: &Path) -> Result<Opened> {
 pub fn open_repo(repo: &Path) -> Result<Opened> {
     let database = repo.join(".acvc").join("graph.sqlite");
     if !database.is_file() {
-        return Err(acvc_domain::coded(&acvc_domain::NOT_FOUND, "acvc repo not found").ctx("path", repo.display().to_string()));
+        return Err(
+            acvc_domain::coded(&acvc_domain::NOT_FOUND, "acvc repo not found")
+                .ctx("path", repo.display().to_string()),
+        );
     }
     open_acvc(repo)
 }
@@ -48,7 +54,10 @@ pub fn find_repo(start: &Path) -> Result<PathBuf> {
             break;
         }
     }
-    Err(acvc_domain::coded(&acvc_domain::NOT_FOUND, "acvc repo not found").ctx("start", start.display().to_string()))
+    Err(
+        acvc_domain::coded(&acvc_domain::NOT_FOUND, "acvc repo not found")
+            .ctx("start", start.display().to_string()),
+    )
 }
 
 fn open_acvc(repo: &Path) -> Result<Opened> {

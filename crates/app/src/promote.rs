@@ -20,10 +20,11 @@ impl App {
 
     pub fn promote_git(&self, variant: &Hash, dest: &Path) -> Result<PromoteReport> {
         if !self.ports.git.is_work_tree(dest)? {
-            return Err(
-                acvc_domain::coded(&acvc_domain::INVALID_INPUT, "destination is not a git work tree")
-                    .ctx("path", dest.display().to_string()),
-            );
+            return Err(acvc_domain::coded(
+                &acvc_domain::INVALID_INPUT,
+                "destination is not a git work tree",
+            )
+            .ctx("path", dest.display().to_string()));
         }
         let stored = self.ports.variants.get_variant(variant)?;
         let files = write_tree(self, stored.variant.tree, dest, None)?;

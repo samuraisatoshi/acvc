@@ -35,7 +35,11 @@ pub fn call(name: &str, arguments: &Value) -> Result<(bool, String)> {
     let input = match arguments {
         Value::Object(map) => map,
         Value::Null => &Map::new(),
-        _ => return Err(coded(&INVALID_ARGUMENTS, "tool arguments must be an object").ctx("tool", name)),
+        _ => {
+            return Err(
+                coded(&INVALID_ARGUMENTS, "tool arguments must be an object").ctx("tool", name),
+            );
+        }
     };
     let argv = argv_of(tool, input)?;
     let exe =
