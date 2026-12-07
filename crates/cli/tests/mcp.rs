@@ -66,15 +66,19 @@ impl Client {
     }
 
     fn request(&mut self, id: i64, method: &str, params: Value) -> Value {
-        let body = serde_json::to_vec(&json!({
+        let mut body = serde_json::to_vec(&json!({
             "jsonrpc": "2.0",
             "id": id,
             "method": method,
             "params": params
         }))
         .unwrap();
-        self.stdin.write_all(&body).unwrap();
-        self.stdin.write_all(b"\n").unwrap();
+        body.push(b'\n');
+        self.raw(&body)
+    }
+
+    fn raw(&mut self, bytes: &[u8]) -> Value {
+        self.stdin.write_all(bytes).unwrap();
         self.stdin.flush().unwrap();
         let mut line = String::new();
         assert!(
@@ -137,4 +141,45 @@ fn mcp_lists_every_verb_and_keeps_the_cli_error() {
     let parsed: Value = serde_json::from_str(tool_error.trim()).unwrap();
     assert!(parsed.get("error").is_some(), "{tool_error}");
     assert!(parsed.get("context").is_some(), "{tool_error}");
+}
+
+fn rpc_error(response: &Value) -> (i64, &str) {
+    let error = &response["error"];
+    (
+        error["code"].as_i64().unwrap(),
+        error["data"]["code"].as_str().unwrap(),
+    )
+}
+
+#[test]
+fn mcp_answers_bad_frames_and_keeps_serving() {
+    let mut client = Client::spawn();
+    let malformed = client.raw(b"{not json\n");
+    assert_eq!(malformed["id"], Value::Null);
+    assert_eq!(rpc_error(&malformed), (-32700, "invalid_request"));
+
+    let oversized = 9 * 1024 * 1024;
+    let mut frame = format!("Content-Length: {oversized}\r\n\r\n").into_bytes();
+    frame.resize(frame.len() + oversized, b' ');
+    let skipped = client.raw(&frame);
+    assert_eq!(rpc_error(&skipped), (-32600, "invalid_request"));
+
+    let not_object = client.raw(b"[1, 2]\n");
+    assert_eq!(rpc_error(&not_object), (-32600, "invalid_request"));
+    let no_method = client.raw(b"{\"jsonrpc\":\"2.0\",\"id\":5}\n");
+    assert_eq!(no_method["id"], 5);
+    assert_eq!(rpc_error(&no_method), (-32600, "invalid_request"));
+
+    let unknown_method = client.request(6, "nope", json!({}));
+    assert_eq!(rpc_error(&unknown_method), (-32601, "unknown_method"));
+    let unknown_tool = client.request(7, "tools/call", json!({"name": "nope"}));
+    assert_eq!(rpc_error(&unknown_tool), (-32602, "unknown_tool"));
+    assert_eq!(unknown_tool["error"]["data"]["context"]["tool"], "nope");
+    let bad_arguments = client.request(8, "tools/call", json!({"name": "init", "arguments": 3}));
+    assert_eq!(rpc_error(&bad_arguments), (-32602, "invalid_arguments"));
+    let no_name = client.request(9, "tools/call", json!({}));
+    assert_eq!(rpc_error(&no_name), (-32602, "invalid_arguments"));
+
+    let alive = client.request(10, "tools/list", json!({}));
+    assert!(alive["result"]["tools"].is_array(), "{alive}");
 }

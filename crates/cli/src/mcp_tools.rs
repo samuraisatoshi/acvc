@@ -1,6 +1,6 @@
 use std::process::Command;
 
-use acvc_domain::{INVALID_ARGUMENTS, IO_FAILURE, Result, UNKNOWN_TOOL, coded};
+use acvc_domain::{INTERNAL, INVALID_ARGUMENTS, IO_FAILURE, Result, UNKNOWN_TOOL, coded};
 use serde_json::{Map, Value, json};
 
 struct Field {
@@ -54,12 +54,24 @@ pub fn call(name: &str, arguments: &Value) -> Result<(bool, String)> {
             .ctx("op", "spawn")
             .ctx("tool", name)
     })?;
-    let text = if output.status.success() {
-        String::from_utf8_lossy(&output.stdout).into_owned()
-    } else {
-        String::from_utf8_lossy(&output.stderr).into_owned()
-    };
-    Ok((!output.status.success(), text))
+    if output.status.success() {
+        return Ok((false, String::from_utf8_lossy(&output.stdout).into_owned()));
+    }
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    Ok((true, failure_text(name, &output.status, stderr.trim())))
+}
+
+fn failure_text(tool: &str, status: &std::process::ExitStatus, stderr: &str) -> String {
+    let coded_body = serde_json::from_str::<Value>(stderr)
+        .is_ok_and(|body| body.get("code").is_some_and(Value::is_string));
+    if coded_body {
+        return stderr.to_string();
+    }
+    let err = coded(&INTERNAL, "tool process failed")
+        .ctx("tool", tool)
+        .ctx("status", status)
+        .ctx("stderr", stderr);
+    crate::error_body::body(&err).to_string()
 }
 
 fn argv_of(tool: &Tool, input: &Map<String, Value>) -> Result<Vec<String>> {
@@ -370,3 +382,24 @@ const TOOLS: &[Tool] = &[
         ],
     },
 ];
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::ExitStatus;
+
+    use super::*;
+
+    #[test]
+    fn child_failure_text_is_always_a_coded_body() {
+        let status = ExitStatus::from_raw(256);
+        let coded_body = r#"{"code":"campaign_not_found","error":"campaign not found"}"#;
+        assert_eq!(failure_text("frontier", &status, coded_body), coded_body);
+
+        let body: Value =
+            serde_json::from_str(&failure_text("frontier", &status, "thread panicked")).unwrap();
+        assert_eq!(body["code"], "internal");
+        assert_eq!(body["context"]["tool"], "frontier");
+        assert_eq!(body["context"]["stderr"], "thread panicked");
+    }
+}

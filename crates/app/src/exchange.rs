@@ -93,7 +93,7 @@ impl App {
                 }
                 "unchanged"
             }
-            Err(err) if err.message() == "variant not found" => {
+            Err(err) if err.code() == acvc_domain::VARIANT_NOT_FOUND => {
                 self.ports.variants.insert_variant(
                     campaign,
                     &variant,

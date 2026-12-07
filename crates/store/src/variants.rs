@@ -33,7 +33,7 @@ impl VariantStore for Graph {
             .map_err(|err| sql_err(err, "campaign lookup"))?;
         if found == 0 {
             return Err(
-                acvc_domain::coded(&acvc_domain::NOT_FOUND, "campaign not found")
+                acvc_domain::coded(&acvc_domain::CAMPAIGN_NOT_FOUND, "campaign not found")
                     .ctx("campaign", campaign),
             );
         }
@@ -98,7 +98,7 @@ impl VariantStore for Graph {
             .map_err(|err| sql_err(err, "resolve"))?;
         match ids.as_slice() {
             [] => Err(
-                acvc_domain::coded(&acvc_domain::NOT_FOUND, "variant not found")
+                acvc_domain::coded(&acvc_domain::VARIANT_NOT_FOUND, "variant not found")
                     .ctx("prefix", prefix),
             ),
             [one] => Hash::parse(one),
@@ -160,7 +160,8 @@ pub(crate) fn load_variant(conn: &Connection, id: &str) -> Result<StoredVariant>
         Ok(value) => value,
         Err(rusqlite::Error::QueryReturnedNoRows) => {
             return Err(
-                acvc_domain::coded(&acvc_domain::NOT_FOUND, "variant not found").ctx("variant", id),
+                acvc_domain::coded(&acvc_domain::VARIANT_NOT_FOUND, "variant not found")
+                    .ctx("variant", id),
             );
         }
         Err(err) => return Err(sql_err(err, "load variant")),

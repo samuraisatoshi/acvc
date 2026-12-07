@@ -1,31 +1,47 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 
 use acvc_domain::{
-    INTERNAL, INVALID_ARGUMENTS, INVALID_INPUT, IO_FAILURE, Result, UNKNOWN_METHOD, coded,
+    Error, ErrorCode, INTERNAL, INVALID_ARGUMENTS, INVALID_REQUEST, IO_FAILURE, Result,
+    UNKNOWN_METHOD, coded,
 };
 use serde_json::{Value, json};
 
 use crate::mcp_tools;
 
+const PARSE_ERROR: i64 = -32700;
+const MAX_FRAME: usize = 8 * 1024 * 1024;
+
+/// A frame the server read: a JSON value, or a frame it must answer with an error.
+enum Frame {
+    Message(Value),
+    Bad(i64, Error),
+}
+
 pub fn serve() -> Result<()> {
     let stdin = std::io::stdin();
     let mut reader = BufReader::new(stdin.lock());
     let mut stdout = std::io::stdout().lock();
-    loop {
-        let Some(message) = read_message(&mut reader)? else {
-            return Ok(());
+    while let Some(frame) = read_message(&mut reader)? {
+        let response = match frame {
+            Frame::Message(message) => handle(message),
+            Frame::Bad(code, err) => Some(failure(Value::Null, code, &err)),
         };
-        if let Some(response) = handle(message) {
+        if let Some(response) = response {
             write_message(&mut stdout, &response)?;
         }
     }
+    Ok(())
 }
 
 fn handle(message: Value) -> Option<Value> {
-    let id = message.get("id").filter(|id| !id.is_null()).cloned()?;
-    let method = message.get("method").and_then(Value::as_str).unwrap_or("");
-    let result = match method {
-        "initialize" => Ok(json!({
+    let Some(object) = message.as_object() else {
+        let err = coded(&INVALID_REQUEST, "request must be a JSON object");
+        return Some(failure(Value::Null, rpc_code(&err), &err));
+    };
+    let id = object.get("id").filter(|id| !id.is_null()).cloned()?;
+    let result = match object.get("method").and_then(Value::as_str) {
+        None => Err(coded(&INVALID_REQUEST, "method is missing")),
+        Some("initialize") => Ok(json!({
             "protocolVersion": message
                 .pointer("/params/protocolVersion")
                 .and_then(Value::as_str)
@@ -33,21 +49,34 @@ fn handle(message: Value) -> Option<Value> {
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "acvc", "version": env!("CARGO_PKG_VERSION")}
         })),
-        "tools/list" => Ok(mcp_tools::list_tools()),
-        "tools/call" => call(&message),
-        _ => Err(coded(&UNKNOWN_METHOD, "method not found").ctx("method", method)),
+        Some("tools/list") => Ok(mcp_tools::list_tools()),
+        Some("tools/call") => call(&message),
+        Some(method) => Err(coded(&UNKNOWN_METHOD, "method not found").ctx("method", method)),
     };
     Some(match result {
         Ok(result) => json!({"jsonrpc": "2.0", "id": id, "result": result}),
-        Err(err) => json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "error": {
-                "code": -32601,
-                "message": err.to_string(),
-                "data": crate::error_body::body(&err)
-            }
-        }),
+        Err(err) => failure(id, rpc_code(&err), &err),
+    })
+}
+
+fn rpc_code(err: &Error) -> i64 {
+    match err.code() {
+        ErrorCode::InvalidRequest => -32600,
+        ErrorCode::UnknownMethod => -32601,
+        ErrorCode::UnknownTool | ErrorCode::InvalidArguments => -32602,
+        _ => -32603,
+    }
+}
+
+fn failure(id: Value, code: i64, err: &Error) -> Value {
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "error": {
+            "code": code,
+            "message": err.to_string(),
+            "data": crate::error_body::body(err)
+        }
     })
 }
 
@@ -67,7 +96,7 @@ fn call(message: &Value) -> Result<Value> {
     }))
 }
 
-fn read_message(reader: &mut impl BufRead) -> Result<Option<Value>> {
+fn read_message(reader: &mut impl BufRead) -> Result<Option<Frame>> {
     let mut length = None;
     loop {
         let mut line = String::new();
@@ -79,7 +108,7 @@ fn read_message(reader: &mut impl BufRead) -> Result<Option<Value>> {
         }
         if line == "\n" || line == "\r\n" {
             if let Some(length) = length.take() {
-                return read_body(reader, length);
+                return read_body(reader, length).map(Some);
             }
             continue;
         }
@@ -88,25 +117,40 @@ fn read_message(reader: &mut impl BufRead) -> Result<Option<Value>> {
             length = rest.trim().parse::<usize>().ok();
             continue;
         }
-        if trimmed.starts_with('{') {
-            return serde_json::from_str(trimmed)
-                .map(Some)
-                .map_err(|err| coded(&INVALID_INPUT, err.to_string()).ctx("op", "mcp json"));
+        if !trimmed.is_empty() && !is_header(trimmed) {
+            return Ok(Some(parse(trimmed.as_bytes())));
         }
     }
 }
 
-fn read_body(reader: &mut impl BufRead, length: usize) -> Result<Option<Value>> {
-    if length > 8 * 1024 * 1024 {
-        return Err(coded(&INVALID_INPUT, "mcp frame exceeds 8MB").ctx("len", length));
+fn is_header(line: &str) -> bool {
+    line.split_once(':').is_some_and(|(name, _)| {
+        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    })
+}
+
+fn read_body(reader: &mut impl BufRead, length: usize) -> Result<Frame> {
+    if length > MAX_FRAME {
+        std::io::copy(&mut reader.take(length as u64), &mut std::io::sink())
+            .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "mcp skip"))?;
+        let err = coded(&INVALID_REQUEST, "mcp frame exceeds 8MB").ctx("len", length);
+        return Ok(Frame::Bad(rpc_code(&err), err));
     }
     let mut body = vec![0u8; length];
     reader
         .read_exact(&mut body)
         .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "mcp body"))?;
-    serde_json::from_slice(&body)
-        .map(Some)
-        .map_err(|err| coded(&INVALID_INPUT, err.to_string()).ctx("op", "mcp json"))
+    Ok(parse(&body))
+}
+
+fn parse(bytes: &[u8]) -> Frame {
+    match serde_json::from_slice(bytes) {
+        Ok(value) => Frame::Message(value),
+        Err(err) => Frame::Bad(
+            PARSE_ERROR,
+            coded(&INVALID_REQUEST, err.to_string()).ctx("op", "mcp json"),
+        ),
+    }
 }
 
 fn write_message(writer: &mut impl Write, value: &Value) -> Result<()> {

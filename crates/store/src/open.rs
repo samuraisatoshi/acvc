@@ -36,7 +36,7 @@ pub fn open_repo(repo: &Path) -> Result<Opened> {
     let database = repo.join(".acvc").join("graph.sqlite");
     if !database.is_file() {
         return Err(
-            acvc_domain::coded(&acvc_domain::NOT_FOUND, "acvc repo not found")
+            acvc_domain::coded(&acvc_domain::REPO_NOT_FOUND, "acvc repo not found")
                 .ctx("path", repo.display().to_string()),
         );
     }
@@ -55,7 +55,7 @@ pub fn find_repo(start: &Path) -> Result<PathBuf> {
         }
     }
     Err(
-        acvc_domain::coded(&acvc_domain::NOT_FOUND, "acvc repo not found")
+        acvc_domain::coded(&acvc_domain::REPO_NOT_FOUND, "acvc repo not found")
             .ctx("start", start.display().to_string()),
     )
 }

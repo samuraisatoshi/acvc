@@ -8,8 +8,13 @@ use crate::error::Error;
 pub enum ErrorCode {
     UnknownMethod,
     UnknownTool,
+    InvalidRequest,
     InvalidArguments,
+    InvalidUsage,
     NotFound,
+    RepoNotFound,
+    CampaignNotFound,
+    VariantNotFound,
     AlreadyExists,
     InvalidInput,
     Conflict,
@@ -25,11 +30,16 @@ pub enum ErrorCode {
 }
 
 impl ErrorCode {
-    pub const ALL: [ErrorCode; 16] = [
+    pub const ALL: [ErrorCode; 21] = [
         ErrorCode::UnknownMethod,
         ErrorCode::UnknownTool,
+        ErrorCode::InvalidRequest,
         ErrorCode::InvalidArguments,
+        ErrorCode::InvalidUsage,
         ErrorCode::NotFound,
+        ErrorCode::RepoNotFound,
+        ErrorCode::CampaignNotFound,
+        ErrorCode::VariantNotFound,
         ErrorCode::AlreadyExists,
         ErrorCode::InvalidInput,
         ErrorCode::Conflict,
@@ -49,7 +59,12 @@ impl ErrorCode {
             ErrorCode::UnknownMethod => "unknown_method",
             ErrorCode::UnknownTool => "unknown_tool",
             ErrorCode::InvalidArguments => "invalid_arguments",
+            ErrorCode::InvalidRequest => "invalid_request",
+            ErrorCode::InvalidUsage => "invalid_usage",
             ErrorCode::NotFound => "not_found",
+            ErrorCode::RepoNotFound => "repo_not_found",
+            ErrorCode::CampaignNotFound => "campaign_not_found",
+            ErrorCode::VariantNotFound => "variant_not_found",
             ErrorCode::AlreadyExists => "already_exists",
             ErrorCode::InvalidInput => "invalid_input",
             ErrorCode::Conflict => "conflict",
@@ -72,8 +87,23 @@ impl ErrorCode {
             ErrorCode::InvalidArguments => {
                 "Send arguments as a JSON object with the fields tools/list declares."
             }
+            ErrorCode::InvalidRequest => {
+                "Send one JSON-RPC 2.0 object per frame with jsonrpc, id and method."
+            }
+            ErrorCode::InvalidUsage => {
+                "The command line does not parse; run acvc --help or acvc <command> --help."
+            }
             ErrorCode::NotFound => {
                 "Check the id, name or path; the list command shows what exists."
+            }
+            ErrorCode::RepoNotFound => {
+                "Create the repo with acvc init (MCP tool init), or pass --repo to an existing one."
+            }
+            ErrorCode::CampaignNotFound => {
+                "List campaigns with acvc campaign list (MCP tool campaign_list), or create one."
+            }
+            ErrorCode::VariantNotFound => {
+                "List variants with acvc frontier (MCP tool frontier); a prefix needs 8 to 64 hex chars."
             }
             ErrorCode::AlreadyExists => "Use the existing item, or choose a new name.",
             ErrorCode::InvalidInput => "Fix the argument named in the context and send it again.",
@@ -120,7 +150,12 @@ impl ErrorCode {
 pub const UNKNOWN_METHOD: ErrorCode = ErrorCode::UnknownMethod;
 pub const UNKNOWN_TOOL: ErrorCode = ErrorCode::UnknownTool;
 pub const INVALID_ARGUMENTS: ErrorCode = ErrorCode::InvalidArguments;
+pub const INVALID_REQUEST: ErrorCode = ErrorCode::InvalidRequest;
+pub const INVALID_USAGE: ErrorCode = ErrorCode::InvalidUsage;
 pub const NOT_FOUND: ErrorCode = ErrorCode::NotFound;
+pub const REPO_NOT_FOUND: ErrorCode = ErrorCode::RepoNotFound;
+pub const CAMPAIGN_NOT_FOUND: ErrorCode = ErrorCode::CampaignNotFound;
+pub const VARIANT_NOT_FOUND: ErrorCode = ErrorCode::VariantNotFound;
 pub const ALREADY_EXISTS: ErrorCode = ErrorCode::AlreadyExists;
 pub const INVALID_INPUT: ErrorCode = ErrorCode::InvalidInput;
 pub const CONFLICT: ErrorCode = ErrorCode::Conflict;

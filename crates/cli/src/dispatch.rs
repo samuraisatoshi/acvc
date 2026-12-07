@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 use acvc_app::{RecordRequest, SeedRequest};
 use acvc_domain::{
-    Direction, EdgeKind, Hash, INVALID_INPUT, IO_FAILURE, MetricSpec, NOT_FOUND, Result, coded,
+    CAMPAIGN_NOT_FOUND, Direction, EdgeKind, Hash, INVALID_INPUT, IO_FAILURE, MetricSpec, Result,
+    coded,
 };
 
 use crate::args::{CampaignCommand, Cli, Command, Format};
@@ -340,7 +341,7 @@ fn sole_campaign(app: &acvc_app::App, given: Option<String>) -> Result<String> {
     }
     match app.campaigns()?.as_slice() {
         [name] => Ok(name.clone()),
-        [] => Err(coded(&NOT_FOUND, "no campaign").ctx("fix", "campaign create")),
+        [] => Err(coded(&CAMPAIGN_NOT_FOUND, "no campaign").ctx("fix", "campaign create")),
         names => Err(coded(&INVALID_INPUT, "name the campaign").ctx("campaigns", names.join(" "))),
     }
 }
