@@ -5,6 +5,7 @@ mod args;
 mod assistant;
 mod consult;
 mod dispatch;
+mod error_body;
 mod guide;
 mod locate;
 mod mcp;
@@ -27,6 +28,11 @@ use acvc_domain::{
 use acvc_store::{
     GitProcess, Graph, Objects, Opened, SystemClock, WorkspaceFs, find_repo, init_repo, open_repo,
 };
+
+/// Structured error body for stderr output.
+pub fn error_body(err: &acvc_domain::Error) -> serde_json::Value {
+    error_body::body(err)
+}
 
 pub fn init_at(path: &Path) -> Result<App> {
     std::fs::create_dir_all(path).map_err(|err| {

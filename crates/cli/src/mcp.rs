@@ -1,6 +1,6 @@
 use std::io::{BufRead, BufReader, Write};
 
-use acvc_domain::{Error, Result};
+use acvc_domain::{Error, INVALID_ARGUMENTS, Result, UNKNOWN_METHOD, coded};
 use serde_json::{Value, json};
 
 use crate::mcp_tools;
@@ -33,14 +33,18 @@ fn handle(message: Value) -> Option<Value> {
         })),
         "tools/list" => Ok(mcp_tools::list_tools()),
         "tools/call" => call(&message),
-        _ => Err(Error::new("method not found").ctx("method", method)),
+        _ => Err(coded(&UNKNOWN_METHOD, "method not found").ctx("method", method)),
     };
     Some(match result {
         Ok(result) => json!({"jsonrpc": "2.0", "id": id, "result": result}),
         Err(err) => json!({
             "jsonrpc": "2.0",
             "id": id,
-            "error": {"code": -32601, "message": err.to_string()}
+            "error": {
+                "code": -32601,
+                "message": err.to_string(),
+                "data": {"code": err.code, "hint": err.hint, "retryable": err.retryable}
+            }
         }),
     })
 }
@@ -49,7 +53,7 @@ fn call(message: &Value) -> Result<Value> {
     let name = message
         .pointer("/params/name")
         .and_then(Value::as_str)
-        .ok_or_else(|| Error::new("tool name is missing"))?;
+        .ok_or_else(|| coded(&INVALID_ARGUMENTS, "tool name is missing"))?;
     let arguments = message
         .pointer("/params/arguments")
         .cloned()

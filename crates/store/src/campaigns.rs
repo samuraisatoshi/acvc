@@ -52,7 +52,10 @@ impl CampaignStore for Graph {
             )
             .map_err(|err| sql_err(err, "campaign lookup"))?;
         if found == 0 {
-            return Err(acvc_domain::Error::new("campaign not found").ctx("campaign", name));
+            return Err(
+                acvc_domain::coded(&acvc_domain::NOT_FOUND, "campaign not found")
+                    .ctx("campaign", name),
+            );
         }
         let mut stmt = conn
             .prepare("SELECT name, direction FROM metric_specs WHERE campaign = ?1 ORDER BY ord")
@@ -85,7 +88,8 @@ impl CampaignStore for Graph {
         )
         .map_err(|err| match err {
             rusqlite::Error::QueryReturnedNoRows => {
-                acvc_domain::Error::new("campaign not found").ctx("campaign", name)
+                acvc_domain::coded(&acvc_domain::NOT_FOUND, "campaign not found")
+                    .ctx("campaign", name)
             }
             other => sql_err(other, "campaign opened"),
         })
@@ -99,7 +103,8 @@ fn campaign_conflict(err: rusqlite::Error, name: &str) -> acvc_domain::Error {
             if code.code == rusqlite::ErrorCode::ConstraintViolation
     );
     if taken {
-        return acvc_domain::Error::new("campaign already exists").ctx("campaign", name);
+        return acvc_domain::coded(&acvc_domain::ALREADY_EXISTS, "campaign already exists")
+            .ctx("campaign", name);
     }
     sql_err(err, "insert campaign").ctx("campaign", name)
 }

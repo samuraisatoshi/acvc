@@ -3,7 +3,7 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use acvc_domain::{BlobCache, Error, Hash, ObjectStore, Result, TreeEntry};
+use acvc_domain::{BlobCache, Hash, ObjectStore, Result, TreeEntry};
 use rusqlite::params;
 
 use crate::db::{Db, meta_get, meta_set};
@@ -48,7 +48,7 @@ impl Objects {
     pub(crate) fn lock_gate(&self) -> Result<std::sync::MutexGuard<'_, ()>> {
         self.gate
             .lock()
-            .map_err(|_| Error::new("object log lock poisoned"))
+            .map_err(|_| acvc_domain::coded(&acvc_domain::INTERNAL, "object log lock poisoned"))
     }
 
     fn sync(&self) -> Result<()> {
@@ -112,7 +112,10 @@ impl Objects {
             )
             .optional_located()
             .map_err(|err| sql_err(err, "object read"))?;
-        found.ok_or_else(|| Error::new("object not found").ctx("hash", hash.to_hex()))
+        found.ok_or_else(|| {
+            acvc_domain::coded(&acvc_domain::NOT_FOUND, "object not found")
+                .ctx("hash", hash.to_hex())
+        })
     }
 
     fn read_any(&self, hash: &Hash) -> Result<(u8, Vec<u8>)> {
@@ -131,7 +134,10 @@ impl Objects {
         let _gate = self.lock_gate()?;
         let located = self.locate(hash)?;
         if located.loc != 0 {
-            return Err(Error::new("object is packed").ctx("hash", hash.to_hex()));
+            return Err(
+                acvc_domain::coded(&acvc_domain::CONFLICT, "object is packed")
+                    .ctx("hash", hash.to_hex()),
+            );
         }
         let (kind, payload) = read_record(&self.log_path(), located.offset, located.len)?;
         verify(hash, located.kind, kind, &payload)?;
@@ -141,15 +147,26 @@ impl Objects {
 
 fn verify(hash: &Hash, expected_kind: u8, kind: u8, payload: &[u8]) -> Result<()> {
     if kind != expected_kind {
-        return Err(Error::new("object kind mismatch").ctx("hash", hash.to_hex()));
+        return Err(
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "object kind mismatch")
+                .ctx("hash", hash.to_hex()),
+        );
     }
     let actual = match kind {
         0 => Hash::blob(payload),
         1 => Hash::tree(payload),
-        _ => return Err(Error::new("unknown object kind").ctx("kind", kind)),
+        _ => {
+            return Err(
+                acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "unknown object kind")
+                    .ctx("kind", kind),
+            );
+        }
     };
     if actual != *hash {
-        return Err(Error::new("object hash mismatch").ctx("hash", hash.to_hex()));
+        return Err(
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "object hash mismatch")
+                .ctx("hash", hash.to_hex()),
+        );
     }
     Ok(())
 }
@@ -171,7 +188,10 @@ impl ObjectStore for Objects {
     fn get_blob(&self, hash: &Hash) -> Result<Vec<u8>> {
         let (kind, payload) = self.read_any(hash)?;
         if kind != 0 {
-            return Err(Error::new("object is not a blob").ctx("hash", hash.to_hex()));
+            return Err(
+                acvc_domain::coded(&acvc_domain::INVALID_INPUT, "object is not a blob")
+                    .ctx("hash", hash.to_hex()),
+            );
         }
         Ok(payload)
     }
@@ -179,7 +199,10 @@ impl ObjectStore for Objects {
     fn get_tree(&self, hash: &Hash) -> Result<Vec<TreeEntry>> {
         let (kind, payload) = self.read_log_only(hash)?;
         if kind != 1 {
-            return Err(Error::new("object is not a tree").ctx("hash", hash.to_hex()));
+            return Err(
+                acvc_domain::coded(&acvc_domain::INVALID_INPUT, "object is not a tree")
+                    .ctx("hash", hash.to_hex()),
+            );
         }
         acvc_domain::decode_tree(&payload)
     }
@@ -205,7 +228,13 @@ impl ObjectStore for Objects {
         let hash = match kind {
             0 => Hash::blob(bytes),
             1 => Hash::tree(bytes),
-            other => return Err(Error::new("unknown object kind").ctx("kind", other)),
+            other => {
+                return Err(acvc_domain::coded(
+                    &acvc_domain::INTEGRITY_FAILURE,
+                    "unknown object kind",
+                )
+                .ctx("kind", other));
+            }
         };
         self.put_raw(kind, bytes, hash)?;
         Ok(hash)
@@ -271,14 +300,20 @@ fn ensure_header(path: &Path) -> Result<()> {
     file.read_exact(&mut magic)
         .map_err(|err| io_err(err, "read log header", path))?;
     if &magic != HEADER {
-        return Err(Error::new("bad object log magic").ctx("path", path.display().to_string()));
+        return Err(
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "bad object log magic")
+                .ctx("path", path.display().to_string()),
+        );
     }
     Ok(())
 }
 
 fn append_record(path: &Path, kind: u8, payload: &[u8]) -> Result<u64> {
     if payload.len() as u64 > MAX_OBJECT {
-        return Err(Error::new("object exceeds 512MB").ctx("len", payload.len()));
+        return Err(
+            acvc_domain::coded(&acvc_domain::INVALID_INPUT, "object exceeds 512MB")
+                .ctx("len", payload.len()),
+        );
     }
     let mut file = OpenOptions::new()
         .read(true)
@@ -301,7 +336,10 @@ fn append_record(path: &Path, kind: u8, payload: &[u8]) -> Result<u64> {
 
 pub(crate) fn read_record(path: &Path, offset: u64, expected_len: u64) -> Result<(u8, Vec<u8>)> {
     if expected_len > MAX_OBJECT {
-        return Err(Error::new("object exceeds 512MB").ctx("len", expected_len));
+        return Err(
+            acvc_domain::coded(&acvc_domain::INVALID_INPUT, "object exceeds 512MB")
+                .ctx("len", expected_len),
+        );
     }
     let mut file = File::open(path).map_err(|err| io_err(err, "open log", path))?;
     file.seek(SeekFrom::Start(offset))
@@ -314,7 +352,10 @@ pub(crate) fn read_record(path: &Path, offset: u64, expected_len: u64) -> Result
         .map_err(|err| io_err(err, "read log", path))?;
     let len = u64::from_le_bytes(len_buf);
     if len != expected_len {
-        return Err(Error::new("object length mismatch").ctx("path", path.display().to_string()));
+        return Err(
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "object length mismatch")
+                .ctx("path", path.display().to_string()),
+        );
     }
     let mut payload = vec![0u8; len as usize];
     file.read_exact(&mut payload)
@@ -338,7 +379,11 @@ fn scan_log(path: &Path, mut pos: u64, db: &Db) -> Result<u64> {
             .map_err(|err| io_err(err, "scan log", path))?;
         let len = u64::from_le_bytes(len_buf);
         if len > MAX_OBJECT || pos + 1 + 8 + len > file_len {
-            return Err(Error::new("truncated object log").ctx("offset", pos));
+            return Err(acvc_domain::coded(
+                &acvc_domain::INTEGRITY_FAILURE,
+                "truncated object log",
+            )
+            .ctx("offset", pos));
         }
         let mut payload = vec![0u8; len as usize];
         file.read_exact(&mut payload)
@@ -346,7 +391,13 @@ fn scan_log(path: &Path, mut pos: u64, db: &Db) -> Result<u64> {
         let hash = match kind[0] {
             0 => Hash::blob(&payload),
             1 => Hash::tree(&payload),
-            other => return Err(Error::new("unknown object kind").ctx("kind", other)),
+            other => {
+                return Err(acvc_domain::coded(
+                    &acvc_domain::INTEGRITY_FAILURE,
+                    "unknown object kind",
+                )
+                .ctx("kind", other));
+            }
         };
         let conn = db.lock()?;
         conn.execute(

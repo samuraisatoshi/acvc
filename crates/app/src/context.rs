@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use acvc_domain::{EdgeKind, Error, Hash, MetricSpec, Result, Spend};
+use acvc_domain::{EdgeKind, Hash, MetricSpec, Result, Spend};
 
 use crate::query::{metrics_of, who_beats};
 use crate::{App, BeatenBy};
@@ -138,10 +138,16 @@ impl App {
 
     pub fn spend(&self, campaign: &str, agent: &str, tokens: u64, note: &str) -> Result<u64> {
         if tokens == 0 {
-            return Err(Error::new("tokens must be greater than zero"));
+            return Err(acvc_domain::coded(
+                &acvc_domain::INVALID_INPUT,
+                "tokens must be greater than zero",
+            ));
         }
         if agent.is_empty() {
-            return Err(Error::new("agent is empty"));
+            return Err(acvc_domain::coded(
+                &acvc_domain::INVALID_INPUT,
+                "agent is empty",
+            ));
         }
         self.ports.campaigns.schema_of(campaign)?;
         self.ports.spends.insert_spend(
@@ -211,11 +217,16 @@ fn node(
     stack: &mut Vec<Hash>,
 ) -> Result<ContextNode> {
     if stack.contains(&id) {
-        return Err(Error::new("variant graph has a cycle").ctx("variant", id.to_hex()));
+        return Err(acvc_domain::coded(
+            &acvc_domain::INTEGRITY_FAILURE,
+            "variant graph has a cycle",
+        )
+        .ctx("variant", id.to_hex()));
     }
-    let row = rows
-        .get(&id)
-        .ok_or_else(|| Error::new("variant disappeared").ctx("variant", id.to_hex()))?;
+    let row = rows.get(&id).ok_or_else(|| {
+        acvc_domain::coded(&acvc_domain::INTERNAL, "variant disappeared")
+            .ctx("variant", id.to_hex())
+    })?;
     stack.push(id);
     let mut kids = Vec::new();
     if let Some(list) = children.get(&id) {

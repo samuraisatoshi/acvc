@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
-use acvc_domain::{Error, Result};
+use acvc_domain::Result;
 use rusqlite::Connection;
 
 use crate::error::sql_err;
@@ -34,7 +34,7 @@ impl Db {
     pub(crate) fn lock(&self) -> Result<MutexGuard<'_, Connection>> {
         self.conn
             .lock()
-            .map_err(|_| Error::new("sqlite lock poisoned"))
+            .map_err(|_| acvc_domain::coded(&acvc_domain::INTERNAL, "sqlite lock poisoned"))
     }
 }
 

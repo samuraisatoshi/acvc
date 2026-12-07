@@ -1,8 +1,7 @@
 use std::path::PathBuf;
 
 use acvc_domain::{
-    EdgeKind, Error, Hash, IndexEntry, PlannedFile, Premise, Result, Variant, plan_changes,
-    rebuild_merkle,
+    EdgeKind, Hash, IndexEntry, PlannedFile, Premise, Result, Variant, plan_changes, rebuild_merkle,
 };
 
 use crate::pathutil::join_rel;
@@ -22,13 +21,19 @@ pub struct RecordRequest {
 impl App {
     pub fn record(&self, request: RecordRequest) -> Result<RecordReport> {
         if request.edge == EdgeKind::Seed {
-            return Err(Error::new("record cannot create a seed"));
+            return Err(acvc_domain::coded(
+                &acvc_domain::INVALID_INPUT,
+                "record cannot create a seed",
+            ));
         }
         let marker = self.ports.marker.load(&request.workspace)?;
         let base = self.ports.variants.get_variant(&marker.variant)?;
         if base.campaign != marker.campaign {
-            return Err(Error::new("workspace campaign does not match variant")
-                .ctx("campaign", marker.campaign));
+            return Err(acvc_domain::coded(
+                &acvc_domain::CONFLICT,
+                "workspace campaign does not match variant",
+            )
+            .ctx("campaign", marker.campaign));
         }
         let parents = if request.parents.is_empty() {
             vec![marker.variant]
@@ -38,9 +43,11 @@ impl App {
         for parent in &parents {
             let stored = self.ports.variants.get_variant(parent)?;
             if stored.campaign != marker.campaign {
-                return Err(
-                    Error::new("parent is in another campaign").ctx("parent", parent.to_hex())
-                );
+                return Err(acvc_domain::coded(
+                    &acvc_domain::CONFLICT,
+                    "parent is in another campaign",
+                )
+                .ctx("parent", parent.to_hex()));
             }
         }
         let revises = match request.edge {

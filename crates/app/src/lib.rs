@@ -63,10 +63,8 @@ impl App {
     }
 
     pub(crate) fn repo_string(&self) -> acvc_domain::Result<String> {
-        self.ports
-            .repo
-            .to_str()
-            .map(str::to_string)
-            .ok_or_else(|| acvc_domain::Error::new("repo path is not utf-8"))
+        self.ports.repo.to_str().map(str::to_string).ok_or_else(|| {
+            acvc_domain::coded(&acvc_domain::INVALID_INPUT, "repo path is not utf-8")
+        })
     }
 }

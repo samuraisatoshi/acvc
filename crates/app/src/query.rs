@@ -4,8 +4,8 @@ use std::path::Path;
 use std::cmp::Ordering;
 
 use acvc_domain::{
-    Direction, Error, Hash, MetricSpec, Result, ScoreRelation, ScoredVariant, StoredTrial,
-    compare_scores, diff_trees, frontier, is_complete, lookup_file, unified,
+    Direction, Hash, MetricSpec, Result, ScoreRelation, ScoredVariant, StoredTrial, compare_scores,
+    diff_trees, frontier, is_complete, lookup_file, unified,
 };
 
 use crate::{
@@ -52,7 +52,9 @@ impl App {
             let stored = variants
                 .iter()
                 .find(|stored| stored.variant.id().ok() == Some(item.variant))
-                .ok_or_else(|| Error::new("frontier variant disappeared"))?;
+                .ok_or_else(|| {
+                    acvc_domain::coded(&acvc_domain::INTERNAL, "frontier variant disappeared")
+                })?;
             rows.push(FrontierRow {
                 variant: item.variant,
                 claim: stored.variant.premise.claim.clone(),
@@ -173,7 +175,10 @@ impl App {
         let left_stored = self.ports.variants.get_variant(left)?;
         let right_stored = self.ports.variants.get_variant(right)?;
         if left_stored.campaign != right_stored.campaign {
-            return Err(Error::new("variants are in different campaigns"));
+            return Err(acvc_domain::coded(
+                &acvc_domain::INVALID_INPUT,
+                "variants are in different campaigns",
+            ));
         }
         let schema = self.ports.campaigns.schema_of(&left_stored.campaign)?;
         let diff = diff_trees(
@@ -225,7 +230,10 @@ impl App {
     pub fn backtrack(&self, variant: &Hash, into: Option<&Path>) -> Result<BacktrackReport> {
         let stored = self.ports.variants.get_variant(variant)?;
         if stored.variant.parents.is_empty() {
-            return Err(Error::new("seed has no parent").ctx("variant", variant.to_hex()));
+            return Err(
+                acvc_domain::coded(&acvc_domain::CONFLICT, "seed has no parent")
+                    .ctx("variant", variant.to_hex()),
+            );
         }
         let parent = stored.variant.parents[0];
         let materialized = if let Some(dest) = into {
@@ -262,7 +270,11 @@ impl App {
             .transpose()?;
         Ok(match (left_text, right_text) {
             (None, None) => {
-                return Err(Error::new("path is not in either variant").ctx("path", path));
+                return Err(acvc_domain::coded(
+                    &acvc_domain::INVALID_INPUT,
+                    "path is not in either variant",
+                )
+                .ctx("path", path));
             }
             (None, Some(text)) => format!("added\n{text}"),
             (Some(text), None) => format!("removed\n{text}"),
