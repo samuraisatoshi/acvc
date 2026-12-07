@@ -53,7 +53,7 @@ impl CampaignStore for Graph {
             .map_err(|err| sql_err(err, "campaign lookup"))?;
         if found == 0 {
             return Err(
-                acvc_domain::coded(&acvc_domain::NOT_FOUND, "campaign not found")
+                acvc_domain::coded(&acvc_domain::CAMPAIGN_NOT_FOUND, "campaign not found")
                     .ctx("campaign", name),
             );
         }
@@ -88,7 +88,7 @@ impl CampaignStore for Graph {
         )
         .map_err(|err| match err {
             rusqlite::Error::QueryReturnedNoRows => {
-                acvc_domain::coded(&acvc_domain::NOT_FOUND, "campaign not found")
+                acvc_domain::coded(&acvc_domain::CAMPAIGN_NOT_FOUND, "campaign not found")
                     .ctx("campaign", name)
             }
             other => sql_err(other, "campaign opened"),

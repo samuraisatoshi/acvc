@@ -31,7 +31,7 @@ impl TrialStore for Graph {
             .map_err(|err| sql_err(err, "trial variant"))?;
         if exists == 0 {
             return Err(
-                acvc_domain::coded(&acvc_domain::NOT_FOUND, "variant not found")
+                acvc_domain::coded(&acvc_domain::VARIANT_NOT_FOUND, "variant not found")
                     .ctx("variant", variant),
             );
         }

@@ -34,20 +34,21 @@ fn failures_carry_the_code_that_names_their_cause() {
     let dir = repo();
     let zeros = "0".repeat(64);
     let missing = dir.join("missing").display().to_string();
-    let cases: [(&[&str], &str); 6] = [
+    let cases: [(&[&str], &str); 7] = [
         (&["why", "--repo", ".", "zz"], "invalid_input"),
+        (&["why", "--repo", ".", "00000000"], "variant_not_found"),
         (
             &["campaign", "create", "x", "--metric", "bad"],
             "invalid_input",
         ),
-        (&["nosuch"], "invalid_input"),
+        (&["nosuch"], "invalid_usage"),
         (
             &["frontier", "--repo", ".", "--campaign", "nope"],
-            "not_found",
+            "campaign_not_found",
         ),
         (
             &["frontier", "--repo", &missing, "--campaign", "search"],
-            "not_found",
+            "repo_not_found",
         ),
         (
             &[
