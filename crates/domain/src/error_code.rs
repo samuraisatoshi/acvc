@@ -3,124 +3,131 @@
 
 use crate::error::Error;
 
-/// One catalog entry. Constructed only through the constants below.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Code {
-    pub id: &'static str,
-    pub hint: &'static str,
-    pub retryable: bool,
+/// The closed catalog. A code outside this enum cannot be built.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ErrorCode {
+    Unclassified,
+    UnknownMethod,
+    UnknownTool,
+    InvalidArguments,
+    NotFound,
+    AlreadyExists,
+    InvalidInput,
+    Conflict,
+    IntegrityFailure,
+    IoFailure,
+    StoreSql,
+    StoreBusy,
+    GitFailure,
+    Internal,
 }
 
-/// Error with no code yet. Seeing it in output means a path needs a code.
-pub const UNCLASSIFIED: Code = Code {
-    id: "unclassified",
-    hint: "No code yet: report the message so the path gets one.",
-    retryable: false,
-};
+impl ErrorCode {
+    pub const ALL: [ErrorCode; 14] = [
+        ErrorCode::Unclassified,
+        ErrorCode::UnknownMethod,
+        ErrorCode::UnknownTool,
+        ErrorCode::InvalidArguments,
+        ErrorCode::NotFound,
+        ErrorCode::AlreadyExists,
+        ErrorCode::InvalidInput,
+        ErrorCode::Conflict,
+        ErrorCode::IntegrityFailure,
+        ErrorCode::IoFailure,
+        ErrorCode::StoreSql,
+        ErrorCode::StoreBusy,
+        ErrorCode::GitFailure,
+        ErrorCode::Internal,
+    ];
 
-pub const UNKNOWN_METHOD: Code = Code {
-    id: "unknown_method",
-    hint: "Use initialize, tools/list or tools/call.",
-    retryable: false,
-};
+    pub const fn id(self) -> &'static str {
+        match self {
+            ErrorCode::Unclassified => "unclassified",
+            ErrorCode::UnknownMethod => "unknown_method",
+            ErrorCode::UnknownTool => "unknown_tool",
+            ErrorCode::InvalidArguments => "invalid_arguments",
+            ErrorCode::NotFound => "not_found",
+            ErrorCode::AlreadyExists => "already_exists",
+            ErrorCode::InvalidInput => "invalid_input",
+            ErrorCode::Conflict => "conflict",
+            ErrorCode::IntegrityFailure => "integrity_failure",
+            ErrorCode::IoFailure => "io_failure",
+            ErrorCode::StoreSql => "store_sql",
+            ErrorCode::StoreBusy => "store_busy",
+            ErrorCode::GitFailure => "git_failure",
+            ErrorCode::Internal => "internal",
+        }
+    }
 
-pub const UNKNOWN_TOOL: Code = Code {
-    id: "unknown_tool",
-    hint: "Call tools/list for the available tool names.",
-    retryable: false,
-};
+    pub const fn hint(self) -> &'static str {
+        match self {
+            ErrorCode::Unclassified => "No code yet: report the message so the path gets one.",
+            ErrorCode::UnknownMethod => "Use initialize, tools/list or tools/call.",
+            ErrorCode::UnknownTool => "Call tools/list for the available tool names.",
+            ErrorCode::InvalidArguments => {
+                "Send arguments as a JSON object with the fields tools/list declares."
+            }
+            ErrorCode::NotFound => {
+                "Check the id, name or path; the list command shows what exists."
+            }
+            ErrorCode::AlreadyExists => "Use the existing item, or choose a new name.",
+            ErrorCode::InvalidInput => "Fix the argument named in the context and send it again.",
+            ErrorCode::Conflict => {
+                "The stored state does not allow this request; change the request, not the store."
+            }
+            ErrorCode::IntegrityFailure => {
+                "Stored data does not match its hash or format. Do not retry; run the integrity check."
+            }
+            ErrorCode::IoFailure => "A file operation failed; check the path and its permissions.",
+            ErrorCode::StoreSql => {
+                "The database returned an error; run the command again, and report it if it repeats."
+            }
+            ErrorCode::StoreBusy => {
+                "Another writer holds the store. Wait, then send the same command again."
+            }
+            ErrorCode::GitFailure => {
+                "A git command failed; check the repository with git status, then retry."
+            }
+            ErrorCode::Internal => {
+                "An internal state was lost. Run the command in a new process; report it if it repeats."
+            }
+        }
+    }
 
-pub const INVALID_ARGUMENTS: Code = Code {
-    id: "invalid_arguments",
-    hint: "Send arguments as a JSON object with the fields tools/list declares.",
-    retryable: false,
-};
+    pub const fn retryable(self) -> bool {
+        matches!(self, ErrorCode::StoreBusy)
+    }
 
-pub const NOT_FOUND: Code = Code {
-    id: "not_found",
-    hint: "Check the id, name or path; the list command shows what exists.",
-    retryable: false,
-};
+    pub fn lookup(id: &str) -> Option<ErrorCode> {
+        ErrorCode::ALL.into_iter().find(|code| code.id() == id)
+    }
+}
 
-pub const ALREADY_EXISTS: Code = Code {
-    id: "already_exists",
-    hint: "Use the existing item, or choose a new name.",
-    retryable: false,
-};
+pub const UNCLASSIFIED: ErrorCode = ErrorCode::Unclassified;
+pub const UNKNOWN_METHOD: ErrorCode = ErrorCode::UnknownMethod;
+pub const UNKNOWN_TOOL: ErrorCode = ErrorCode::UnknownTool;
+pub const INVALID_ARGUMENTS: ErrorCode = ErrorCode::InvalidArguments;
+pub const NOT_FOUND: ErrorCode = ErrorCode::NotFound;
+pub const ALREADY_EXISTS: ErrorCode = ErrorCode::AlreadyExists;
+pub const INVALID_INPUT: ErrorCode = ErrorCode::InvalidInput;
+pub const CONFLICT: ErrorCode = ErrorCode::Conflict;
+pub const INTEGRITY_FAILURE: ErrorCode = ErrorCode::IntegrityFailure;
+pub const IO_FAILURE: ErrorCode = ErrorCode::IoFailure;
+pub const STORE_SQL: ErrorCode = ErrorCode::StoreSql;
+pub const STORE_BUSY: ErrorCode = ErrorCode::StoreBusy;
+pub const GIT_FAILURE: ErrorCode = ErrorCode::GitFailure;
+pub const INTERNAL: ErrorCode = ErrorCode::Internal;
 
-pub const INVALID_INPUT: Code = Code {
-    id: "invalid_input",
-    hint: "Fix the argument named in the context and send it again.",
-    retryable: false,
-};
+/// Every code the program can return.
+pub const CATALOG: &[ErrorCode] = &ErrorCode::ALL;
 
-pub const CONFLICT: Code = Code {
-    id: "conflict",
-    hint: "The stored state does not allow this request; change the request, not the store.",
-    retryable: false,
-};
-
-pub const INTEGRITY_FAILURE: Code = Code {
-    id: "integrity_failure",
-    hint: "Stored data does not match its hash or format. Do not retry; run the integrity check.",
-    retryable: false,
-};
-
-pub const IO_FAILURE: Code = Code {
-    id: "io_failure",
-    hint: "A file operation failed; check the path and its permissions.",
-    retryable: false,
-};
-
-pub const STORE_SQL: Code = Code {
-    id: "store_sql",
-    hint: "The database returned an error; run the command again, and report it if it repeats.",
-    retryable: false,
-};
-
-pub const STORE_BUSY: Code = Code {
-    id: "store_busy",
-    hint: "Another writer holds the store. Wait, then send the same command again.",
-    retryable: true,
-};
-
-pub const GIT_FAILURE: Code = Code {
-    id: "git_failure",
-    hint: "A git command failed; check the repository with git status, then retry.",
-    retryable: false,
-};
-
-pub const INTERNAL: Code = Code {
-    id: "internal",
-    hint: "An internal state was lost. Run the command in a new process; report it if it repeats.",
-    retryable: false,
-};
-
-/// Every code the program can return. Adding one means adding it here.
-pub const CATALOG: &[&Code] = &[
-    &UNCLASSIFIED,
-    &UNKNOWN_METHOD,
-    &UNKNOWN_TOOL,
-    &INVALID_ARGUMENTS,
-    &NOT_FOUND,
-    &ALREADY_EXISTS,
-    &INVALID_INPUT,
-    &CONFLICT,
-    &INTEGRITY_FAILURE,
-    &IO_FAILURE,
-    &STORE_SQL,
-    &STORE_BUSY,
-    &GIT_FAILURE,
-    &INTERNAL,
-];
-
-pub fn lookup(id: &str) -> Option<&'static Code> {
-    CATALOG.iter().copied().find(|code| code.id == id)
+pub fn lookup(id: &str) -> Option<ErrorCode> {
+    ErrorCode::lookup(id)
 }
 
 /// Build an error that carries a catalog code.
-pub fn coded(code: &'static Code, message: impl Into<String>) -> Error {
-    Error::coded(code.id, code.hint, code.retryable, message)
+pub fn coded(code: &ErrorCode, message: impl Into<String>) -> Error {
+    Error::with_code(*code, message)
 }
 
 #[cfg(test)]
@@ -131,18 +138,28 @@ mod tests {
     fn ids_are_unique_snake_case_and_hinted() {
         let mut seen = std::collections::BTreeSet::new();
         for code in CATALOG {
-            assert!(seen.insert(code.id), "duplicate code {}", code.id);
-            assert!(!code.hint.is_empty(), "{} has no hint", code.id);
-            assert!(code.id.chars().all(|c| c.is_ascii_lowercase() || c == '_'));
+            assert!(seen.insert(code.id()), "duplicate code {}", code.id());
+            assert!(!code.hint().is_empty(), "{} has no hint", code.id());
+            assert!(
+                code.id()
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c == '_')
+            );
+            assert_eq!(lookup(code.id()), Some(*code));
         }
+    }
+
+    #[test]
+    fn only_a_busy_store_is_retryable() {
+        let retryable: Vec<_> = CATALOG.iter().filter(|c| c.retryable()).collect();
+        assert_eq!(retryable, [&ErrorCode::StoreBusy]);
     }
 
     #[test]
     fn coded_error_carries_the_catalog_entry() {
         let err = coded(&UNKNOWN_TOOL, "unknown tool");
-        assert_eq!(err.code, "unknown_tool");
-        assert_eq!(err.hint, UNKNOWN_TOOL.hint);
-        assert_eq!(lookup("unknown_tool"), Some(&UNKNOWN_TOOL));
+        assert_eq!(err.code(), ErrorCode::UnknownTool);
+        assert_eq!(err.hint(), UNKNOWN_TOOL.hint());
         assert_eq!(lookup("nope"), None);
     }
 }

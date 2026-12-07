@@ -66,7 +66,10 @@ fn context_reads_origin_branch_and_tokens() {
         &BTreeMap::from([("tests_passed".into(), 2.0)]),
     )
     .unwrap();
-    assert_eq!(app.spend("engine", "researcher", 1200, "revisão").unwrap(), 1200);
+    assert_eq!(
+        app.spend("engine", "researcher", 1200, "revisão").unwrap(),
+        1200
+    );
 
     let report = app.context("engine").unwrap();
     assert_eq!(report.agents, vec!["researcher".to_string()]);
@@ -109,7 +112,7 @@ fn context_reads_origin_branch_and_tokens() {
             agent: "researcher".into(),
         })
         .unwrap_err();
-    assert_eq!(err.message, "campaign already has an origin");
+    assert_eq!(err.message(), "campaign already has an origin");
     app.score(
         &child.variant,
         &BTreeMap::from([("tests_passed".into(), 1.0)]),
