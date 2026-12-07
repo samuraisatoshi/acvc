@@ -5,10 +5,11 @@ mod model;
 mod ui;
 
 use std::io::{self, stdout};
+use std::time::Duration;
 
 use acvc_app::App;
 use acvc_domain::{Error, Result};
-use model::{Command, Model};
+use model::{Command, Model, Screen};
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use ratatui::crossterm::execute;
 use ratatui::crossterm::terminal::{
@@ -17,6 +18,9 @@ use ratatui::crossterm::terminal::{
 use ratatui::prelude::{CrosstermBackend, Terminal};
 
 pub use model::{Command as TuiCommand, Model as TuiModel};
+
+const TICK: Duration = Duration::from_millis(250);
+const REFRESH: Duration = Duration::from_secs(2);
 
 struct Restorer;
 
@@ -37,14 +41,23 @@ pub fn run(app: &App) -> Result<()> {
         terminal
             .draw(|frame| ui::draw(frame, &model))
             .map_err(io_err)?;
-        if let Event::Key(key) = event::read().map_err(io_err)? {
-            if key.kind != KeyEventKind::Press {
-                continue;
-            }
+        if event::poll(TICK).map_err(io_err)?
+            && let Event::Key(key) = event::read().map_err(io_err)?
+            && key.kind == KeyEventKind::Press
+        {
             let command = model.on_key(key.code);
-            if apply(app, &mut model, command)? {
-                break;
+            match apply(app, &mut model, command) {
+                Ok(true) => break,
+                Ok(false) => {}
+                Err(err) => model.message = err.to_string(),
             }
+        }
+        if !model.typing
+            && model.refreshed.elapsed() >= REFRESH
+            && let Err(err) = model.reload(app)
+        {
+            model.message = err.to_string();
+            model.refreshed = std::time::Instant::now();
         }
     }
     Ok(())
@@ -52,23 +65,21 @@ pub fn run(app: &App) -> Result<()> {
 
 fn apply(app: &App, model: &mut Model, command: Command) -> Result<bool> {
     match command {
-        Command::Quit => Ok(true),
-        Command::None => Ok(false),
-        Command::Reload => {
-            model.reload(app)?;
-            Ok(false)
-        }
+        Command::Quit => return Ok(true),
+        Command::None => {}
+        Command::Reload => model.reload(app)?,
         Command::LoadFrontier(campaign) => {
-            model.frontier = app.frontier(&campaign)?;
-            model.frontier_idx = 0;
-            model.screen = model::Screen::Frontier;
-            Ok(false)
+            model.open_campaign(app, &campaign)?;
+            model.screen = Screen::Frontier;
         }
         Command::LoadDetail(id) => {
             model.detail = Some(app.why(&id)?);
             model.lineage_idx = 0;
-            model.screen = model::Screen::Detail;
-            Ok(false)
+            model.screen = Screen::Detail;
+        }
+        Command::Peek(id) => {
+            model.detail = Some(app.why(&id)?);
+            model.lineage_idx = 0;
         }
         Command::LoadCompare(left, right) => {
             let report = app.compare(&left, &right)?;
@@ -83,20 +94,21 @@ fn apply(app: &App, model: &mut Model, command: Command) -> Result<bool> {
             model.diff_idx = 0;
             model.compare = Some(report);
             model.file_text.clear();
-            model.screen = model::Screen::Diff;
-            Ok(false)
+            model.scroll = 0;
+            model.screen = Screen::Diff;
         }
         Command::LoadFile { left, right, path } => {
             model.file_text = app.file_diff(&left, &right, &path)?;
-            Ok(false)
+            model.scroll = 0;
         }
         Command::Recall { campaign, query } => {
             model.recall_hits = app.recall(&campaign, &query)?;
+            model.recall_idx = 0;
             model.typing = false;
-            model.screen = model::Screen::Recall;
-            Ok(false)
+            model.screen = Screen::Recall;
         }
     }
+    Ok(false)
 }
 
 fn io_err(err: io::Error) -> Error {

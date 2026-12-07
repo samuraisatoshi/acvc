@@ -193,5 +193,11 @@
   "after_named": "What came after: {names}",
   "assistant_pack": "The contract for another agent comes from `acvc assistant`, in this computer's language. An agent with the ASB MCP submits the documents array to rag.index and later searches with rag.search.",
   "assistant_index": "If this session has the ASB MCP, submit the documents array to rag.index once. Later search uses rag.search.",
-  "when_assistant": "Returns the operational contract in this computer's language, ready for rag.index."
+  "when_assistant": "Returns the operational contract in this computer's language, ready for rag.index.",
+  "map_screen": "Map",
+  "map_needs_score": "The map appears after a complete score.",
+  "tui_counts": "hypotheses {total} · frontier {frontier} · rejected {rejected}",
+  "tui_keys": "1-6 box · ↑↓ move · Enter open · d compare · / search · a axes · PgUp/PgDn scroll · ? help · q quit",
+  "tui_help_title": "Keys",
+  "map_selected": "selected"
 }
