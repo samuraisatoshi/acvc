@@ -43,7 +43,7 @@ fn handle(message: Value) -> Option<Value> {
             "error": {
                 "code": -32601,
                 "message": err.to_string(),
-                "data": {"code": err.code, "hint": err.hint, "retryable": err.retryable}
+                "data": crate::error_body::body(&err)
             }
         }),
     })

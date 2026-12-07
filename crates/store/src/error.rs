@@ -37,8 +37,8 @@ mod tests {
         let writer = Connection::open(&path).unwrap();
         let err = writer.execute("INSERT INTO t VALUES (2)", []).unwrap_err();
         let err = sql_err(err, "insert");
-        assert_eq!(err.code, "store_busy");
-        assert!(err.retryable);
+        assert_eq!(err.code(), acvc_domain::STORE_BUSY);
+        assert!(err.retryable());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -49,7 +49,7 @@ mod tests {
             conn.execute("SELECT * FROM missing", []).unwrap_err(),
             "select",
         );
-        assert_eq!(err.code, "store_sql");
-        assert!(!err.retryable);
+        assert_eq!(err.code(), acvc_domain::STORE_SQL);
+        assert!(!err.retryable());
     }
 }
