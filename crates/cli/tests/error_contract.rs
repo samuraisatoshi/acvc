@@ -1,7 +1,8 @@
 // Every CLI failure prints one JSON body on stderr with a catalog code, its hint and retry flag.
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
@@ -71,10 +72,63 @@ fn failures_carry_the_code_that_names_their_cause() {
         assert_eq!(body["code"], want, "{args:?}: {body}");
         let code = acvc_domain::lookup(want).unwrap();
         assert_eq!(body["hint"], code.hint(), "{args:?}");
-        assert_eq!(body["retryable"], false, "{args:?}");
+        assert_eq!(body["retryable"], code.retryable(), "{args:?}");
         assert!(
             body["error"].as_str().is_some_and(|m| !m.is_empty()),
             "{args:?}"
         );
+    }
+}
+
+fn mcp_tool_names() -> Vec<String> {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_acvc"))
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let request = br#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#;
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(request).unwrap();
+    stdin.write_all(b"\n").unwrap();
+    drop(stdin);
+    let out = child.wait_with_output().unwrap();
+    let listed: Value = serde_json::from_slice(&out.stdout).unwrap();
+    listed["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tool| tool["name"].as_str().unwrap().to_string())
+        .collect()
+}
+
+fn word_after<'a>(hint: &'a str, marker: &str) -> Vec<&'a str> {
+    hint.match_indices(marker)
+        .filter_map(|(at, _)| hint[at + marker.len()..].split_whitespace().next())
+        .map(|word| word.trim_end_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_'))
+        .filter(|word| !word.starts_with('-') && !word.starts_with('<'))
+        .collect()
+}
+
+#[test]
+fn hints_name_real_commands_and_tools_and_retry_only_when_retryable() {
+    let tools = mcp_tool_names();
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    for code in acvc_domain::CATALOG {
+        let hint = code.hint();
+        for command in word_after(hint, "acvc ") {
+            let (exit, _) = acvc(&dir, &[command, "--help"]);
+            assert_eq!(exit, Some(0), "{}: no acvc command {command}", code.id());
+        }
+        for tool in word_after(hint, "MCP tool ") {
+            assert!(
+                tools.iter().any(|t| t == tool),
+                "{}: no MCP tool {tool}",
+                code.id()
+            );
+        }
+        let says_retry = (hint.contains("retry") && !hint.contains("not retry"))
+            || hint.contains("same command");
+        assert_eq!(says_retry, code.retryable(), "{}: {hint}", code.id());
     }
 }

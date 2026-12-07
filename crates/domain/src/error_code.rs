@@ -94,7 +94,7 @@ impl ErrorCode {
                 "The command line does not parse; run acvc --help or acvc <command> --help."
             }
             ErrorCode::NotFound => {
-                "Check the id, name or path; the list command shows what exists."
+                "The hash or path in the context does not exist; check it, or run acvc status (MCP tool status)."
             }
             ErrorCode::RepoNotFound => {
                 "Create the repo with acvc init (MCP tool init), or pass --repo to an existing one."
@@ -105,29 +105,31 @@ impl ErrorCode {
             ErrorCode::VariantNotFound => {
                 "List variants with acvc frontier (MCP tool frontier); a prefix needs 8 to 64 hex chars."
             }
-            ErrorCode::AlreadyExists => "Use the existing item, or choose a new name.",
+            ErrorCode::AlreadyExists => {
+                "The name in the context is taken; use the existing item or pass a new name."
+            }
             ErrorCode::InvalidInput => "Fix the argument named in the context and send it again.",
             ErrorCode::Conflict => {
-                "The stored state does not allow this request; change the request, not the store."
+                "The current state refuses this request; read it with acvc status or acvc frontier, then change the request."
             }
             ErrorCode::IntegrityFailure => {
-                "Stored data does not match its hash or format. Do not retry; run the integrity check."
+                "Stored data does not match its hash or format. Do not retry; keep the repo unchanged and report the context."
             }
             ErrorCode::IoFailure => "A file operation failed; check the path and its permissions.",
             ErrorCode::StoreSql => {
-                "The database returned an error; run the command again, and report it if it repeats."
+                "The database rejected the operation; do not loop on it. Report the message and the op in the context."
             }
             ErrorCode::StoreBusy => {
                 "Another writer holds the store. Wait, then send the same command again."
             }
             ErrorCode::GitFailure => {
-                "A git command failed; check the repository with git status, then retry."
+                "A git command failed; fix what git status reports, then run the command again."
             }
             ErrorCode::NetworkFailure => {
-                "A network operation failed; check the address and that the peer is running."
+                "A network operation failed; check the address in the context and that the peer runs acvc serve, then retry."
             }
             ErrorCode::ProtocolViolation => {
-                "The peer sent a frame outside the protocol; run the same acvc version on both sides."
+                "The peer sent a frame outside the protocol; both sides must run the same release of acvc."
             }
             ErrorCode::RemoteRefused => {
                 "The remote side refused the request; its message says why. Fix the request."
@@ -139,7 +141,7 @@ impl ErrorCode {
     }
 
     pub const fn retryable(self) -> bool {
-        matches!(self, ErrorCode::StoreBusy)
+        matches!(self, ErrorCode::StoreBusy | ErrorCode::NetworkFailure)
     }
 
     pub fn lookup(id: &str) -> Option<ErrorCode> {
@@ -201,9 +203,12 @@ mod tests {
     }
 
     #[test]
-    fn only_a_busy_store_is_retryable() {
+    fn only_transient_failures_are_retryable() {
         let retryable: Vec<_> = CATALOG.iter().filter(|c| c.retryable()).collect();
-        assert_eq!(retryable, [&ErrorCode::StoreBusy]);
+        assert_eq!(
+            retryable,
+            [&ErrorCode::StoreBusy, &ErrorCode::NetworkFailure]
+        );
     }
 
     #[test]
