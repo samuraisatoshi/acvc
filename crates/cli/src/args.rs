@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use acvc_domain::Result;
+use acvc_domain::{INVALID_INPUT, Result, coded};
 use clap::{Parser, Subcommand, ValueEnum};
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
@@ -189,6 +189,6 @@ pub fn parse() -> Result<Cli> {
             let _ = err.print();
             std::process::exit(0);
         }
-        Err(err) => Err(acvc_domain::Error::new(err.to_string()).ctx("op", "parse")),
+        Err(err) => Err(coded(&INVALID_INPUT, err.to_string()).ctx("op", "parse")),
     }
 }

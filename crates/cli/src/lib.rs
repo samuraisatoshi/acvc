@@ -22,8 +22,9 @@ use std::sync::Arc;
 
 use acvc_app::{App, Ports};
 use acvc_domain::{
-    BlobCache, CampaignStore, CheckoutWrite, Clock, DirectoryScan, GitPort, IndexIo, MarkerIo,
-    ObjectStore, RecallStore, Result, SpendStore, TrialStore, VariantStore, WorkspaceRegistry,
+    BlobCache, CampaignStore, CheckoutWrite, Clock, DirectoryScan, GitPort, IO_FAILURE, IndexIo,
+    MarkerIo, ObjectStore, RecallStore, Result, SpendStore, TrialStore, VariantStore,
+    WorkspaceRegistry, coded,
 };
 use acvc_store::{
     GitProcess, Graph, Objects, Opened, SystemClock, WorkspaceFs, find_repo, init_repo, open_repo,
@@ -36,7 +37,7 @@ pub fn error_body(err: &acvc_domain::Error) -> serde_json::Value {
 
 pub fn init_at(path: &Path) -> Result<App> {
     std::fs::create_dir_all(path).map_err(|err| {
-        acvc_domain::Error::new(err.to_string())
+        coded(&IO_FAILURE, err.to_string())
             .ctx("op", "create")
             .ctx("path", path.display().to_string())
     })?;

@@ -8,7 +8,7 @@ use std::io::{self, stdout};
 use std::time::Duration;
 
 use acvc_app::App;
-use acvc_domain::{Error, Result};
+use acvc_domain::{Error, IO_FAILURE, Result, coded};
 use model::{Command, Model, Screen};
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use ratatui::crossterm::execute;
@@ -112,5 +112,5 @@ fn apply(app: &App, model: &mut Model, command: Command) -> Result<bool> {
 }
 
 fn io_err(err: io::Error) -> Error {
-    Error::new(err.to_string()).ctx("op", "terminal")
+    coded(&IO_FAILURE, err.to_string()).ctx("op", "terminal")
 }

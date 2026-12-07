@@ -86,7 +86,7 @@ fn collect(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{EntryKind, Error, TREE_MODE, tree_hash};
+    use crate::{EntryKind, TREE_MODE, tree_hash};
     use std::collections::HashMap;
 
     #[test]
@@ -172,7 +172,7 @@ mod tests {
             trees
                 .get(hash)
                 .cloned()
-                .ok_or_else(|| Error::new("missing"))
+                .ok_or_else(|| crate::coded(&crate::NOT_FOUND, "missing"))
         })
         .unwrap();
         assert_eq!(diff.modified, vec!["side.txt".to_string()]);

@@ -6,7 +6,6 @@ use crate::error::Error;
 /// The closed catalog. A code outside this enum cannot be built.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorCode {
-    Unclassified,
     UnknownMethod,
     UnknownTool,
     InvalidArguments,
@@ -19,12 +18,14 @@ pub enum ErrorCode {
     StoreSql,
     StoreBusy,
     GitFailure,
+    NetworkFailure,
+    ProtocolViolation,
+    RemoteRefused,
     Internal,
 }
 
 impl ErrorCode {
-    pub const ALL: [ErrorCode; 14] = [
-        ErrorCode::Unclassified,
+    pub const ALL: [ErrorCode; 16] = [
         ErrorCode::UnknownMethod,
         ErrorCode::UnknownTool,
         ErrorCode::InvalidArguments,
@@ -37,12 +38,14 @@ impl ErrorCode {
         ErrorCode::StoreSql,
         ErrorCode::StoreBusy,
         ErrorCode::GitFailure,
+        ErrorCode::NetworkFailure,
+        ErrorCode::ProtocolViolation,
+        ErrorCode::RemoteRefused,
         ErrorCode::Internal,
     ];
 
     pub const fn id(self) -> &'static str {
         match self {
-            ErrorCode::Unclassified => "unclassified",
             ErrorCode::UnknownMethod => "unknown_method",
             ErrorCode::UnknownTool => "unknown_tool",
             ErrorCode::InvalidArguments => "invalid_arguments",
@@ -55,13 +58,15 @@ impl ErrorCode {
             ErrorCode::StoreSql => "store_sql",
             ErrorCode::StoreBusy => "store_busy",
             ErrorCode::GitFailure => "git_failure",
+            ErrorCode::NetworkFailure => "network_failure",
+            ErrorCode::ProtocolViolation => "protocol_violation",
+            ErrorCode::RemoteRefused => "remote_refused",
             ErrorCode::Internal => "internal",
         }
     }
 
     pub const fn hint(self) -> &'static str {
         match self {
-            ErrorCode::Unclassified => "No code yet: report the message so the path gets one.",
             ErrorCode::UnknownMethod => "Use initialize, tools/list or tools/call.",
             ErrorCode::UnknownTool => "Call tools/list for the available tool names.",
             ErrorCode::InvalidArguments => {
@@ -88,6 +93,15 @@ impl ErrorCode {
             ErrorCode::GitFailure => {
                 "A git command failed; check the repository with git status, then retry."
             }
+            ErrorCode::NetworkFailure => {
+                "A network operation failed; check the address and that the peer is running."
+            }
+            ErrorCode::ProtocolViolation => {
+                "The peer sent a frame outside the protocol; run the same acvc version on both sides."
+            }
+            ErrorCode::RemoteRefused => {
+                "The remote side refused the request; its message says why. Fix the request."
+            }
             ErrorCode::Internal => {
                 "An internal state was lost. Run the command in a new process; report it if it repeats."
             }
@@ -103,7 +117,6 @@ impl ErrorCode {
     }
 }
 
-pub const UNCLASSIFIED: ErrorCode = ErrorCode::Unclassified;
 pub const UNKNOWN_METHOD: ErrorCode = ErrorCode::UnknownMethod;
 pub const UNKNOWN_TOOL: ErrorCode = ErrorCode::UnknownTool;
 pub const INVALID_ARGUMENTS: ErrorCode = ErrorCode::InvalidArguments;
@@ -116,6 +129,9 @@ pub const IO_FAILURE: ErrorCode = ErrorCode::IoFailure;
 pub const STORE_SQL: ErrorCode = ErrorCode::StoreSql;
 pub const STORE_BUSY: ErrorCode = ErrorCode::StoreBusy;
 pub const GIT_FAILURE: ErrorCode = ErrorCode::GitFailure;
+pub const NETWORK_FAILURE: ErrorCode = ErrorCode::NetworkFailure;
+pub const PROTOCOL_VIOLATION: ErrorCode = ErrorCode::ProtocolViolation;
+pub const REMOTE_REFUSED: ErrorCode = ErrorCode::RemoteRefused;
 pub const INTERNAL: ErrorCode = ErrorCode::Internal;
 
 /// Every code the program can return.

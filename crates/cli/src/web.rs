@@ -5,24 +5,25 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-use acvc_domain::{Error, Result};
+use acvc_domain::{Error, INVALID_INPUT, IO_FAILURE, NETWORK_FAILURE, Result, coded};
 
 use crate::args::Format;
 use crate::present;
 use crate::web_page::page;
 
 pub fn listen(repo: Option<&Path>, bind: &str, format: Format) -> Result<()> {
-    let listener =
-        TcpListener::bind(bind).map_err(|err| Error::new(err.to_string()).ctx("bind", bind))?;
+    let listener = TcpListener::bind(bind)
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("bind", bind))?;
     let addr = listener
         .local_addr()
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "local_addr"))?;
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "local_addr"))?;
     let (value, text) = present::listening(&addr.to_string());
     present::emit(format, value, text);
     let _ = std::io::stdout().flush();
     let repo = repo.map(Path::to_path_buf);
     for incoming in listener.incoming() {
-        let stream = incoming.map_err(|err| Error::new(err.to_string()).ctx("op", "accept"))?;
+        let stream =
+            incoming.map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "accept"))?;
         respond(&repo, stream)?;
     }
     Ok(())
@@ -58,16 +59,18 @@ fn read_headers(stream: &mut TcpStream) -> Result<Option<String>> {
             Ok(read) => read,
             Err(err) if err.kind() == std::io::ErrorKind::TimedOut => return Ok(None),
             Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => return Ok(None),
-            Err(err) => return Err(Error::new(err.to_string()).ctx("op", "http read")),
+            Err(err) => {
+                return Err(coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "http read"));
+            }
         };
         buf.extend_from_slice(&chunk[..read]);
         if buf.len() > 8192 {
-            return Err(Error::new("http header is too large"));
+            return Err(coded(&INVALID_INPUT, "http header is too large"));
         }
     }
     String::from_utf8(buf)
         .map(Some)
-        .map_err(|_| Error::new("http header is not utf-8"))
+        .map_err(|_| coded(&INVALID_INPUT, "http header is not utf-8"))
 }
 
 fn route(
@@ -127,8 +130,8 @@ fn json_or_cli(repo: &Option<PathBuf>, args: &[&str]) -> Result<(u16, &'static s
 }
 
 fn run_cli(repo: &Option<PathBuf>, args: &[&str]) -> Result<(bool, String, String)> {
-    let exe =
-        std::env::current_exe().map_err(|err| Error::new(err.to_string()).ctx("op", "exe"))?;
+    let exe = std::env::current_exe()
+        .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "exe"))?;
     let mut command = Command::new(exe);
     if let Some(repo) = repo {
         command.arg("--repo").arg(repo);
@@ -136,7 +139,7 @@ fn run_cli(repo: &Option<PathBuf>, args: &[&str]) -> Result<(bool, String, Strin
     let output = command
         .args(args)
         .output()
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "spawn"))?;
+        .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "spawn"))?;
     Ok((
         output.status.success(),
         String::from_utf8_lossy(&output.stdout).into_owned(),
@@ -149,7 +152,7 @@ fn required(query: &BTreeMap<String, String>, name: &str) -> Result<String> {
         .get(name)
         .cloned()
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| Error::new("missing query").ctx("field", name))
+        .ok_or_else(|| coded(&INVALID_INPUT, "missing query").ctx("field", name))
 }
 
 fn split_target(target: &str) -> Result<(&str, BTreeMap<String, String>)> {
@@ -176,9 +179,9 @@ fn decode(raw: &str) -> Result<String> {
             }
             b'%' if index + 2 < bytes.len() => {
                 let hex = std::str::from_utf8(&bytes[index + 1..index + 3])
-                    .map_err(|_| Error::new("bad query escape"))?;
-                let byte =
-                    u8::from_str_radix(hex, 16).map_err(|_| Error::new("bad query escape"))?;
+                    .map_err(|_| coded(&INVALID_INPUT, "bad query escape"))?;
+                let byte = u8::from_str_radix(hex, 16)
+                    .map_err(|_| coded(&INVALID_INPUT, "bad query escape"))?;
                 out.push(byte);
                 index += 3;
             }
@@ -188,7 +191,7 @@ fn decode(raw: &str) -> Result<String> {
             }
         }
     }
-    String::from_utf8(out).map_err(|_| Error::new("query is not utf-8"))
+    String::from_utf8(out).map_err(|_| coded(&INVALID_INPUT, "query is not utf-8"))
 }
 
 fn write_response(
@@ -210,7 +213,7 @@ fn write_response(
         body.len()
     )
     .and_then(|_| stream.flush())
-    .map_err(|err| Error::new(err.to_string()).ctx("op", "http write"))?;
+    .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "http write"))?;
     let _ = stream.shutdown(Shutdown::Both);
     Ok(())
 }

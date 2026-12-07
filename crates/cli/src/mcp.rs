@@ -1,6 +1,8 @@
 use std::io::{BufRead, BufReader, Write};
 
-use acvc_domain::{Error, INVALID_ARGUMENTS, Result, UNKNOWN_METHOD, coded};
+use acvc_domain::{
+    INTERNAL, INVALID_ARGUMENTS, INVALID_INPUT, IO_FAILURE, Result, UNKNOWN_METHOD, coded,
+};
 use serde_json::{Value, json};
 
 use crate::mcp_tools;
@@ -71,7 +73,7 @@ fn read_message(reader: &mut impl BufRead) -> Result<Option<Value>> {
         let mut line = String::new();
         let read = reader
             .read_line(&mut line)
-            .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp read"))?;
+            .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "mcp read"))?;
         if read == 0 {
             return Ok(None);
         }
@@ -89,32 +91,32 @@ fn read_message(reader: &mut impl BufRead) -> Result<Option<Value>> {
         if trimmed.starts_with('{') {
             return serde_json::from_str(trimmed)
                 .map(Some)
-                .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp json"));
+                .map_err(|err| coded(&INVALID_INPUT, err.to_string()).ctx("op", "mcp json"));
         }
     }
 }
 
 fn read_body(reader: &mut impl BufRead, length: usize) -> Result<Option<Value>> {
     if length > 8 * 1024 * 1024 {
-        return Err(Error::new("mcp frame exceeds 8MB").ctx("len", length));
+        return Err(coded(&INVALID_INPUT, "mcp frame exceeds 8MB").ctx("len", length));
     }
     let mut body = vec![0u8; length];
     reader
         .read_exact(&mut body)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp body"))?;
+        .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "mcp body"))?;
     serde_json::from_slice(&body)
         .map(Some)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp json"))
+        .map_err(|err| coded(&INVALID_INPUT, err.to_string()).ctx("op", "mcp json"))
 }
 
 fn write_message(writer: &mut impl Write, value: &Value) -> Result<()> {
     serde_json::to_vec(value)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp json"))
+        .map_err(|err| coded(&INTERNAL, err.to_string()).ctx("op", "mcp json"))
         .and_then(|mut body| {
             body.push(b'\n');
             writer
                 .write_all(&body)
                 .and_then(|_| writer.flush())
-                .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp write"))
+                .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "mcp write"))
         })
 }

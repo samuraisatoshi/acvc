@@ -1,6 +1,6 @@
 use std::io::{Read, Write};
 
-use acvc_domain::{Error, Hash, Result};
+use acvc_domain::{Hash, NETWORK_FAILURE, PROTOCOL_VIOLATION, Result, coded};
 
 pub const MAGIC: &[u8; 8] = b"ACVCNET1";
 pub const FETCH: u8 = 1;
@@ -27,25 +27,26 @@ pub struct Body {
 
 pub fn handshake(io: &mut (impl Read + Write)) -> Result<()> {
     io.write_all(MAGIC)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "write magic"))?;
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "write magic"))?;
     let mut magic = [0u8; 8];
     read_exact(io, &mut magic)?;
     if &magic != MAGIC {
-        return Err(Error::new("bad remote magic"));
+        return Err(coded(&PROTOCOL_VIOLATION, "bad remote magic"));
     }
     Ok(())
 }
 
 pub fn write_frame(io: &mut impl Write, kind: u8, body: &[u8]) -> Result<()> {
-    let len = u32::try_from(body.len()).map_err(|_| Error::new("frame exceeds 4GB"))?;
+    let len =
+        u32::try_from(body.len()).map_err(|_| coded(&PROTOCOL_VIOLATION, "frame exceeds 4GB"))?;
     if len > MAX_BYTES {
-        return Err(Error::new("frame exceeds 512MB").ctx("len", len));
+        return Err(coded(&PROTOCOL_VIOLATION, "frame exceeds 512MB").ctx("len", len));
     }
     io.write_all(&[kind])
         .and_then(|_| io.write_all(&len.to_le_bytes()))
         .and_then(|_| io.write_all(body))
         .and_then(|_| io.flush())
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "write frame"))
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "write frame"))
 }
 
 pub fn read_frame(io: &mut impl Read) -> Result<Frame> {
@@ -53,7 +54,7 @@ pub fn read_frame(io: &mut impl Read) -> Result<Frame> {
     read_exact(io, &mut head)?;
     let len = u32::from_le_bytes(head[1..5].try_into().expect("4 bytes"));
     if len > MAX_BYTES {
-        return Err(Error::new("frame exceeds 512MB").ctx("len", len));
+        return Err(coded(&PROTOCOL_VIOLATION, "frame exceeds 512MB").ctx("len", len));
     }
     let mut body = vec![0u8; len as usize];
     read_exact(io, &mut body)?;
@@ -65,7 +66,7 @@ pub fn read_frame(io: &mut impl Read) -> Result<Frame> {
 
 pub fn expect(frame: Frame, kind: u8) -> Result<Vec<u8>> {
     if frame.kind != kind {
-        return Err(Error::new("unexpected frame").ctx("kind", frame.kind));
+        return Err(coded(&PROTOCOL_VIOLATION, "unexpected frame").ctx("kind", frame.kind));
     }
     Ok(frame.body)
 }
@@ -84,9 +85,9 @@ impl<'a> Cursor<'a> {
         let end = self
             .at
             .checked_add(len)
-            .ok_or_else(|| Error::new("cursor overflow"))?;
+            .ok_or_else(|| coded(&PROTOCOL_VIOLATION, "cursor overflow"))?;
         if end > self.data.len() {
-            return Err(Error::new("truncated frame"));
+            return Err(coded(&PROTOCOL_VIOLATION, "truncated frame"));
         }
         let slice = &self.data[self.at..end];
         self.at = end;
@@ -115,7 +116,7 @@ impl<'a> Cursor<'a> {
 
     pub fn finish(self) -> Result<()> {
         if self.at != self.data.len() {
-            return Err(Error::new("trailing frame bytes"));
+            return Err(coded(&PROTOCOL_VIOLATION, "trailing frame bytes"));
         }
         Ok(())
     }
@@ -176,10 +177,11 @@ pub fn decode_name(bytes: &[u8]) -> Result<(String, Vec<u8>)> {
     let mut cursor = Cursor::new(bytes);
     let len = cursor.u32()? as usize;
     if len > 64 {
-        return Err(Error::new("campaign name is too long").ctx("len", len));
+        return Err(coded(&PROTOCOL_VIOLATION, "campaign name is too long").ctx("len", len));
     }
     let name = cursor.bytes(len)?;
-    let name = String::from_utf8(name).map_err(|_| Error::new("campaign name is not utf-8"))?;
+    let name = String::from_utf8(name)
+        .map_err(|_| coded(&PROTOCOL_VIOLATION, "campaign name is not utf-8"))?;
     let rest = cursor.data[cursor.at..].to_vec();
     Ok((name, rest))
 }
@@ -216,7 +218,7 @@ pub fn decode_bodies(bytes: &[u8]) -> Result<Vec<Body>> {
         let kind = cursor.u8()?;
         let len = cursor.u32()? as usize;
         if len > MAX_BYTES as usize {
-            return Err(Error::new("object exceeds 512MB").ctx("len", len));
+            return Err(coded(&PROTOCOL_VIOLATION, "object exceeds 512MB").ctx("len", len));
         }
         objects.push(Body {
             hash,
@@ -232,7 +234,9 @@ pub fn encode_done(id: &Hash, graph: &str) -> Result<Vec<u8>> {
     let flag = match graph {
         "inserted" => 1,
         "unchanged" => 0,
-        other => return Err(Error::new("unknown graph result").ctx("graph", other)),
+        other => {
+            return Err(coded(&PROTOCOL_VIOLATION, "unknown graph result").ctx("graph", other));
+        }
     };
     let mut body = Vec::new();
     push_hash(&mut body, id);
@@ -246,25 +250,27 @@ pub fn decode_done(bytes: &[u8]) -> Result<(Hash, &'static str)> {
     let graph = match cursor.u8()? {
         1 => "inserted",
         0 => "unchanged",
-        other => return Err(Error::new("unknown graph result").ctx("graph", other)),
+        other => {
+            return Err(coded(&PROTOCOL_VIOLATION, "unknown graph result").ctx("graph", other));
+        }
     };
     cursor.finish()?;
     Ok((id, graph))
 }
 
 fn push_len(out: &mut Vec<u8>, len: usize) -> Result<()> {
-    let count = u32::try_from(len).map_err(|_| Error::new("frame exceeds 4GB"))?;
+    let count = u32::try_from(len).map_err(|_| coded(&PROTOCOL_VIOLATION, "frame exceeds 4GB"))?;
     if count > MAX_BYTES {
-        return Err(Error::new("frame exceeds 512MB").ctx("len", count));
+        return Err(coded(&PROTOCOL_VIOLATION, "frame exceeds 512MB").ctx("len", count));
     }
     push_u32(out, count);
     Ok(())
 }
 
 fn push_count(out: &mut Vec<u8>, len: usize) -> Result<()> {
-    let count = u32::try_from(len).map_err(|_| Error::new("too many objects"))?;
+    let count = u32::try_from(len).map_err(|_| coded(&PROTOCOL_VIOLATION, "too many objects"))?;
     if count > MAX_OBJECTS {
-        return Err(Error::new("too many objects").ctx("objects", count));
+        return Err(coded(&PROTOCOL_VIOLATION, "too many objects").ctx("objects", count));
     }
     push_u32(out, count);
     Ok(())
@@ -272,12 +278,12 @@ fn push_count(out: &mut Vec<u8>, len: usize) -> Result<()> {
 
 fn limited(count: u32) -> Result<usize> {
     if count > MAX_OBJECTS {
-        return Err(Error::new("too many objects").ctx("objects", count));
+        return Err(coded(&PROTOCOL_VIOLATION, "too many objects").ctx("objects", count));
     }
     Ok(count as usize)
 }
 
 fn read_exact(io: &mut impl Read, buf: &mut [u8]) -> Result<()> {
     io.read_exact(buf)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "read frame"))
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "read frame"))
 }

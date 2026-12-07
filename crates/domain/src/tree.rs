@@ -1,5 +1,5 @@
 use crate::codec::{Cursor, push_hash, push_str, push_u8, push_u32};
-use crate::{Error, Hash, Result};
+use crate::{Hash, INTEGRITY_FAILURE, INVALID_INPUT, Result, coded};
 
 pub const TREE_MODE: u32 = 0o040000;
 pub const FILE_MODE: u32 = 0o100644;
@@ -17,7 +17,7 @@ impl EntryKind {
         match value {
             0 => Ok(Self::Blob),
             1 => Ok(Self::Tree),
-            _ => Err(Error::new("unknown entry kind").ctx("kind", value)),
+            _ => Err(coded(&INTEGRITY_FAILURE, "unknown entry kind").ctx("kind", value)),
         }
     }
 }
@@ -54,10 +54,14 @@ pub fn canonical_tree(entries: &[TreeEntry]) -> Result<Vec<u8>> {
     let mut previous = "";
     for entry in &ordered {
         if entry.name.is_empty() || entry.name.contains('/') || entry.name.contains('\0') {
-            return Err(Error::new("invalid tree entry name").ctx("name", entry.name.clone()));
+            return Err(
+                coded(&INVALID_INPUT, "invalid tree entry name").ctx("name", entry.name.clone())
+            );
         }
         if entry.name == previous {
-            return Err(Error::new("duplicate tree entry").ctx("name", entry.name.clone()));
+            return Err(
+                coded(&INVALID_INPUT, "duplicate tree entry").ctx("name", entry.name.clone())
+            );
         }
         previous = &entry.name;
         push_str(&mut out, &entry.name);
@@ -124,7 +128,7 @@ pub fn lookup_file(
     load: &mut dyn FnMut(&Hash) -> Result<Vec<TreeEntry>>,
 ) -> Result<Option<TreeFile>> {
     if !valid_relative(path) {
-        return Err(Error::new("invalid relative path").ctx("path", path));
+        return Err(coded(&INVALID_INPUT, "invalid relative path").ctx("path", path));
     }
     let mut current = root;
     let parts: Vec<&str> = path.split('/').collect();
