@@ -1,4 +1,4 @@
-use crate::{Error, Hash, Result};
+use crate::{Hash, INTEGRITY_FAILURE, Result, coded};
 
 pub(crate) fn push_u8(out: &mut Vec<u8>, value: u8) {
     out.push(value);
@@ -43,9 +43,9 @@ impl<'a> Cursor<'a> {
         let end = self
             .at
             .checked_add(len)
-            .ok_or_else(|| Error::new("cursor overflow"))?;
+            .ok_or_else(|| coded(&INTEGRITY_FAILURE, "cursor overflow"))?;
         if end > self.data.len() {
-            return Err(Error::new("truncated record"));
+            return Err(coded(&INTEGRITY_FAILURE, "truncated record"));
         }
         let slice = &self.data[self.at..end];
         self.at = end;
@@ -81,12 +81,13 @@ impl<'a> Cursor<'a> {
     pub(crate) fn string(&mut self) -> Result<String> {
         let len = self.u32()? as usize;
         let bytes = self.take(len)?;
-        String::from_utf8(bytes.to_vec()).map_err(|_| Error::new("string is not utf-8"))
+        String::from_utf8(bytes.to_vec())
+            .map_err(|_| coded(&INTEGRITY_FAILURE, "string is not utf-8"))
     }
 
     pub(crate) fn finish(self) -> Result<()> {
         if self.at != self.data.len() {
-            return Err(Error::new("trailing bytes"));
+            return Err(coded(&INTEGRITY_FAILURE, "trailing bytes"));
         }
         Ok(())
     }

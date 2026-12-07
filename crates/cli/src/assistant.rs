@@ -1,4 +1,4 @@
-use acvc_domain::{Error, Result};
+use acvc_domain::{INVALID_INPUT, Result, coded};
 use acvc_text::Lang;
 use serde_json::{Value, json};
 
@@ -19,7 +19,7 @@ pub fn document(part: Option<&str>) -> Result<(Value, String)> {
         None => NAMES.to_vec(),
         Some(name) if NAMES.contains(&name) => vec![name],
         Some(name) => {
-            return Err(Error::new("unknown assistant document").ctx("part", name));
+            return Err(coded(&INVALID_INPUT, "unknown assistant document").ctx("part", name));
         }
     };
     let tag = lang.tag();

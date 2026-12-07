@@ -1,5 +1,5 @@
 use crate::codec::{push_hash, push_str, push_u8, push_u32};
-use crate::{Error, Hash, Premise, Result};
+use crate::{Hash, INTEGRITY_FAILURE, INVALID_INPUT, Premise, Result, coded};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -29,7 +29,7 @@ impl EdgeKind {
             "revert" => Ok(Self::Revert),
             "revise_premise" => Ok(Self::RevisePremise),
             "synthesize" => Ok(Self::Synthesize),
-            _ => Err(Error::new("unknown edge").ctx("edge", text)),
+            _ => Err(coded(&INVALID_INPUT, "unknown edge").ctx("edge", text)),
         }
     }
 
@@ -40,7 +40,7 @@ impl EdgeKind {
             2 => Ok(Self::Revert),
             3 => Ok(Self::RevisePremise),
             4 => Ok(Self::Synthesize),
-            _ => Err(Error::new("unknown edge").ctx("edge", value)),
+            _ => Err(coded(&INTEGRITY_FAILURE, "unknown edge").ctx("edge", value)),
         }
     }
 }
@@ -58,27 +58,32 @@ pub struct Variant {
 impl Variant {
     pub fn validate(&self) -> Result<()> {
         if self.premise.claim.is_empty() {
-            return Err(Error::new("premise claim is empty"));
+            return Err(coded(&INVALID_INPUT, "premise claim is empty"));
         }
         match self.edge {
             EdgeKind::Seed if !self.parents.is_empty() => {
-                Err(Error::new("seed cannot have parents").ctx("parents", self.parents.len()))
+                Err(coded(&INVALID_INPUT, "seed cannot have parents")
+                    .ctx("parents", self.parents.len()))
             }
             EdgeKind::Mutate | EdgeKind::Revert if self.parents.len() != 1 => {
-                Err(Error::new("edge requires one parent")
+                Err(coded(&INVALID_INPUT, "edge requires one parent")
                     .ctx("edge", self.edge.as_str())
                     .ctx("parents", self.parents.len()))
             }
             EdgeKind::RevisePremise
                 if self.parents.len() != 1 || self.premise.revises.is_none() =>
             {
-                Err(Error::new("revise_premise requires one parent and revises")
-                    .ctx("parents", self.parents.len()))
+                Err(coded(
+                    &INVALID_INPUT,
+                    "revise_premise requires one parent and revises",
+                )
+                .ctx("parents", self.parents.len()))
             }
-            EdgeKind::Synthesize if self.parents.len() < 2 => {
-                Err(Error::new("synthesize requires two or more parents")
-                    .ctx("parents", self.parents.len()))
-            }
+            EdgeKind::Synthesize if self.parents.len() < 2 => Err(coded(
+                &INVALID_INPUT,
+                "synthesize requires two or more parents",
+            )
+            .ctx("parents", self.parents.len())),
             _ => Ok(()),
         }
     }
@@ -118,7 +123,7 @@ impl Variant {
         let tree = cursor.hash()?;
         let parent_count = cursor.u32()? as usize;
         if parent_count > 1024 {
-            return Err(Error::new("too many parents").ctx("parents", parent_count));
+            return Err(coded(&INTEGRITY_FAILURE, "too many parents").ctx("parents", parent_count));
         }
         let mut parents = Vec::with_capacity(parent_count);
         for _ in 0..parent_count {
@@ -128,7 +133,8 @@ impl Variant {
         let claim = cursor.string()?;
         let assumption_count = cursor.u32()? as usize;
         if assumption_count > 1024 {
-            return Err(Error::new("too many assumptions").ctx("assumptions", assumption_count));
+            return Err(coded(&INTEGRITY_FAILURE, "too many assumptions")
+                .ctx("assumptions", assumption_count));
         }
         let mut assumptions = Vec::with_capacity(assumption_count);
         for _ in 0..assumption_count {
@@ -137,7 +143,9 @@ impl Variant {
         let revises = match cursor.u8()? {
             0 => None,
             1 => Some(cursor.hash()?),
-            other => return Err(Error::new("bad revises flag").ctx("flag", other)),
+            other => {
+                return Err(coded(&INTEGRITY_FAILURE, "bad revises flag").ctx("flag", other));
+            }
         };
         let variant = Self {
             tree,
@@ -154,7 +162,10 @@ impl Variant {
         cursor.finish()?;
         variant.validate()?;
         if variant.canonical()? != bytes {
-            return Err(Error::new("variant encoding is not canonical"));
+            return Err(coded(
+                &INTEGRITY_FAILURE,
+                "variant encoding is not canonical",
+            ));
         }
         Ok(variant)
     }

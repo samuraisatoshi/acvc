@@ -1,6 +1,6 @@
 use std::process::Command;
 
-use acvc_domain::{Error, INVALID_ARGUMENTS, Result, UNKNOWN_TOOL, coded};
+use acvc_domain::{INVALID_ARGUMENTS, IO_FAILURE, Result, UNKNOWN_TOOL, coded};
 use serde_json::{Map, Value, json};
 
 struct Field {
@@ -42,15 +42,15 @@ pub fn call(name: &str, arguments: &Value) -> Result<(bool, String)> {
         }
     };
     let argv = argv_of(tool, input)?;
-    let exe =
-        std::env::current_exe().map_err(|err| Error::new(err.to_string()).ctx("op", "exe"))?;
+    let exe = std::env::current_exe()
+        .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "exe"))?;
     let mut command = Command::new(exe);
     if let Some(repo) = optional(input, "repo")? {
         command.arg("--repo").arg(repo);
     }
     command.args(argv);
     let output = command.output().map_err(|err| {
-        Error::new(err.to_string())
+        coded(&IO_FAILURE, err.to_string())
             .ctx("op", "spawn")
             .ctx("tool", name)
     })?;

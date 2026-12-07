@@ -1,5 +1,5 @@
 use crate::codec::{Cursor, push_hash, push_i64, push_str, push_u32, push_u64};
-use crate::{Error, Hash, Result};
+use crate::{Hash, INTEGRITY_FAILURE, INVALID_INPUT, Result, coded};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Fingerprint {
@@ -38,9 +38,8 @@ pub fn encode_index(entries: &[IndexEntry]) -> Result<Vec<u8>> {
         if let Some(prev) = previous
             && entry.path.as_str() <= prev
         {
-            return Err(
-                Error::new("index paths must be strictly sorted").ctx("path", entry.path.clone())
-            );
+            return Err(coded(&INVALID_INPUT, "index paths must be strictly sorted")
+                .ctx("path", entry.path.clone()));
         }
         previous = Some(entry.path.as_str());
         push_str(&mut out, &entry.path);
@@ -55,7 +54,7 @@ pub fn encode_index(entries: &[IndexEntry]) -> Result<Vec<u8>> {
 
 pub fn decode_index(bytes: &[u8]) -> Result<Vec<IndexEntry>> {
     if bytes.len() < 8 || &bytes[..8] != b"ACVCIDX1" {
-        return Err(Error::new("bad index magic"));
+        return Err(coded(&INTEGRITY_FAILURE, "bad index magic"));
     }
     let mut cursor = Cursor::new(&bytes[8..]);
     let count = cursor.u32()? as usize;

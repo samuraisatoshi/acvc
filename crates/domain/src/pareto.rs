@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
-use crate::{Direction, Error, Hash, MetricSpec, Result, is_complete};
+use crate::{CONFLICT, Direction, Hash, MetricSpec, Result, coded, is_complete};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ScoredVariant {
@@ -25,7 +25,7 @@ pub fn compare_scores(
     right: &BTreeMap<String, f64>,
 ) -> Result<ScoreRelation> {
     if schema.is_empty() {
-        return Err(Error::new("campaign has no metrics"));
+        return Err(coded(&CONFLICT, "campaign has no metrics"));
     }
     if !is_complete(schema, left) || !is_complete(schema, right) {
         return Ok(ScoreRelation::Incomplete);
@@ -45,7 +45,7 @@ pub fn frontier<'a>(
     items: &'a [ScoredVariant],
 ) -> Result<Vec<&'a ScoredVariant>> {
     if schema.is_empty() {
-        return Err(Error::new("campaign has no metrics"));
+        return Err(coded(&CONFLICT, "campaign has no metrics"));
     }
     let eligible: Vec<&ScoredVariant> = items
         .iter()

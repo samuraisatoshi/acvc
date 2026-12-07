@@ -12,10 +12,6 @@ pub struct Error {
 }
 
 impl Error {
-    pub fn new(message: impl Into<String>) -> Self {
-        Self::with_code(ErrorCode::Unclassified, message)
-    }
-
     pub(crate) fn with_code(code: ErrorCode, message: impl Into<String>) -> Self {
         Self {
             code,
@@ -70,8 +66,8 @@ mod tests {
 
     #[test]
     fn code_is_always_present_and_display_is_unchanged() {
-        let plain = Error::new("boom").ctx("op", "x");
-        assert_eq!(plain.code(), ErrorCode::Unclassified);
+        let plain = Error::with_code(ErrorCode::InvalidInput, "boom").ctx("op", "x");
+        assert_eq!(plain.code().id(), "invalid_input");
         assert!(!plain.retryable());
         assert_eq!(plain.to_string(), "boom op=x");
 

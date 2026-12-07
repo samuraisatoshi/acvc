@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::{Error, Result};
+use crate::{INVALID_INPUT, Result, coded};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Hash([u8; Self::LEN]);
@@ -52,12 +52,12 @@ impl Hash {
     pub fn parse(text: &str) -> Result<Self> {
         let text = text.trim();
         if text.len() != Self::LEN * 2 {
-            return Err(Error::new("hash must be 64 hex chars").ctx("len", text.len()));
+            return Err(coded(&INVALID_INPUT, "hash must be 64 hex chars").ctx("len", text.len()));
         }
         let mut bytes = [0u8; Self::LEN];
         for index in 0..Self::LEN {
             bytes[index] = u8::from_str_radix(&text[index * 2..index * 2 + 2], 16)
-                .map_err(|_| Error::new("invalid hex").ctx("hash", text))?;
+                .map_err(|_| coded(&INVALID_INPUT, "invalid hex").ctx("hash", text))?;
         }
         Ok(Self(bytes))
     }

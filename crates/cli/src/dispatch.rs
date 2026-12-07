@@ -3,7 +3,9 @@ use std::env;
 use std::path::{Path, PathBuf};
 
 use acvc_app::{RecordRequest, SeedRequest};
-use acvc_domain::{Direction, EdgeKind, Error, Hash, MetricSpec, Result};
+use acvc_domain::{
+    Direction, EdgeKind, Hash, INVALID_INPUT, IO_FAILURE, MetricSpec, NOT_FOUND, Result, coded,
+};
 
 use crate::args::{CampaignCommand, Cli, Command, Format};
 use crate::init_at;
@@ -259,7 +261,12 @@ fn promote(
     let report = match (dest, git) {
         (Some(dest), None) => app.promote_dest(&id, &dest)?,
         (None, Some(dest)) => app.promote_git(&id, &dest)?,
-        _ => return Err(Error::new("promote needs exactly one of --dest or --git")),
+        _ => {
+            return Err(coded(
+                &INVALID_INPUT,
+                "promote needs exactly one of --dest or --git",
+            ));
+        }
     };
     let (value, text) = present::promote(&report);
     emit(format, value, text);
@@ -269,9 +276,9 @@ fn promote(
 fn parse_schema(raw: &[String]) -> Result<Vec<MetricSpec>> {
     raw.iter()
         .map(|item| {
-            let (name, direction) = item
-                .split_once(':')
-                .ok_or_else(|| Error::new("metric must be name:direction").ctx("metric", item))?;
+            let (name, direction) = item.split_once(':').ok_or_else(|| {
+                coded(&INVALID_INPUT, "metric must be name:direction").ctx("metric", item)
+            })?;
             Ok(MetricSpec {
                 name: name.to_string(),
                 direction: Direction::parse(direction)?,
@@ -285,10 +292,10 @@ fn parse_scores(raw: &[String]) -> Result<BTreeMap<String, f64>> {
     for item in raw {
         let (name, value) = item
             .split_once('=')
-            .ok_or_else(|| Error::new("score must be name=value").ctx("metric", item))?;
-        let parsed = value
-            .parse::<f64>()
-            .map_err(|_| Error::new("metric value is not a number").ctx("metric", item))?;
+            .ok_or_else(|| coded(&INVALID_INPUT, "score must be name=value").ctx("metric", item))?;
+        let parsed = value.parse::<f64>().map_err(|_| {
+            coded(&INVALID_INPUT, "metric value is not a number").ctx("metric", item)
+        })?;
         scores.insert(name.to_string(), parsed);
     }
     Ok(scores)
@@ -333,11 +340,11 @@ fn sole_campaign(app: &acvc_app::App, given: Option<String>) -> Result<String> {
     }
     match app.campaigns()?.as_slice() {
         [name] => Ok(name.clone()),
-        [] => Err(Error::new("no campaign").ctx("fix", "campaign create")),
-        names => Err(Error::new("name the campaign").ctx("campaigns", names.join(" "))),
+        [] => Err(coded(&NOT_FOUND, "no campaign").ctx("fix", "campaign create")),
+        names => Err(coded(&INVALID_INPUT, "name the campaign").ctx("campaigns", names.join(" "))),
     }
 }
 
 fn cwd() -> Result<PathBuf> {
-    env::current_dir().map_err(|err| Error::new(err.to_string()).ctx("op", "cwd"))
+    env::current_dir().map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "cwd"))
 }

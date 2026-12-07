@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::codec::{push_f64, push_hash, push_str, push_u32, push_u64};
-use crate::{Error, Hash, MetricSpec, Result};
+use crate::{Hash, INVALID_INPUT, MetricSpec, Result, coded};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Trial {
@@ -37,10 +37,10 @@ pub struct StoredTrial {
 pub fn validate_score(schema: &[MetricSpec], metrics: &BTreeMap<String, f64>) -> Result<()> {
     for (name, value) in metrics {
         if !value.is_finite() {
-            return Err(Error::new("metric is not finite").ctx("metric", name));
+            return Err(coded(&INVALID_INPUT, "metric is not finite").ctx("metric", name));
         }
         if !schema.iter().any(|spec| spec.name == *name) {
-            return Err(Error::new("unknown metric").ctx("metric", name));
+            return Err(coded(&INVALID_INPUT, "unknown metric").ctx("metric", name));
         }
     }
     Ok(())
