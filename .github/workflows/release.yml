@@ -69,14 +69,8 @@ jobs:
 
                     ACVC records hypotheses, trials, and the frontier outside Git. Git receives the tree `promote` copies. The caller may be an agent or a person.
 
-                    This release is covered by the ACVC Non-Commercial Research License in LICENSE.
-                    Commercial use is not granted. That includes freeware, freemium, and research or study whose purpose is to produce commercial software. Those uses need written authorization from Samuraisatoshi at samuraisatoshi@cryptoworld.8shield.net.
-                    A derivative made for research is allowed when the final product is not commercial. It must credit Samuraisatoshi and the original ACVC work, and the derived source must be public under this same license.
-
-                    Spontaneous donations, and deposits toward a commercial license, go to one of these addresses. Send the transaction id of the deposit to samuraisatoshi@cryptoworld.8shield.net. A donation does not buy a commercial license. Commercial use starts only with written authorization.
-                    - Bitcoin (Native SegWit): bc1qzc427krz6zlvpdpz4x7h87y0qmf4u79aktx8c8
-                    - Solana: D92qzo3ati5YEzbTboXbwm1PpgkWu5BeXSV1j4X6tEGR
-                    - Liquid (L-BTC, L-USDT): lq1qqgj94smm95wuh4wdsea5jnpvjj7qv7g422zy4g2k5yyllhunr3zzpa75hjpgq6s0aw3mpts7x5y6gkvjxwx756xer8rwx8yyq
+                    This release is covered by the BSD 3-Clause License in LICENSE.
+                    Redistribution and use in source and binary forms are permitted when the copyright notice, conditions, and disclaimer are retained.
 
                     Archives contain the `acvc` binary and LICENSE.
                     - Linux x86_64
