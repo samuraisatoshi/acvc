@@ -34,6 +34,17 @@ jobs:
               run: ./.github/scripts/check-train-trailers.sh
             - name: Test the trailer check
               run: ./.github/scripts/tests/check-train-trailers.test.sh
+    windows:
+        name: windows build + test
+        permissions:
+            contents: read
+        runs-on: windows-latest
+        steps:
+            - name: Keep LF line endings
+              run: git config --global core.autocrlf false
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - run: cargo test --workspace --locked
 name: ci
 "on":
     pull_request:

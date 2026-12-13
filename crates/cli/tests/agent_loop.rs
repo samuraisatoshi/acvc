@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -69,15 +68,12 @@ fn agent_loop_scores_variants_without_rewriting_siblings() {
     app.materialize(&seeded.variant, &workspace).unwrap();
 
     let one = workspace.join("a/one.txt");
-    let mut perms = fs::metadata(&one).unwrap().permissions();
-    perms.set_mode(0o000);
-    fs::set_permissions(&one, perms.clone()).unwrap();
+    set_unix_mode(&one, 0o000);
     let clean = app.status(&workspace).unwrap();
     assert_eq!(clean.hashed, 0);
     assert!(clean.dirty.is_empty());
     assert_eq!(clean.clean, 2);
-    perms.set_mode(0o644);
-    fs::set_permissions(&one, perms).unwrap();
+    set_unix_mode(&one, 0o644);
 
     fs::write(&one, "one-v1").unwrap();
     let dirty = app.status(&workspace).unwrap();
@@ -308,3 +304,14 @@ fn scores(tests_passed: f64, latency_ms: f64) -> BTreeMap<String, f64> {
         ("latency_ms".into(), latency_ms),
     ])
 }
+
+#[cfg(unix)]
+fn set_unix_mode(path: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    let mut perms = fs::metadata(path).unwrap().permissions();
+    perms.set_mode(mode);
+    fs::set_permissions(path, perms).unwrap();
+}
+
+#[cfg(not(unix))]
+fn set_unix_mode(_path: &Path, _mode: u32) {}
