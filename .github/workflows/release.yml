@@ -1,23 +1,36 @@
+name: release
+"on":
+    push:
+        tags:
+            - v[0-9]+.[0-9]+.[0-9]+
+            - v[0-9]+.[0-9]+.[0-9]+-rc[0-9]+
 jobs:
+    preflight:
+        name: preflight
+        permissions:
+            contents: read
+        runs-on: ubuntu-latest
+        outputs:
+            notes: ${{ steps.check.outputs.notes }}
+            prerelease: ${{ steps.check.outputs.prerelease }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                fetch-depth: "0"
+            - name: 'Preflight: tag, version, notes and branch'
+              id: check
+              run: .github/scripts/release-preflight.sh
     build:
         name: ${{ matrix.target }}
+        needs: preflight
         permissions:
             contents: read
         runs-on: ${{ matrix.os }}
         steps:
             - uses: actions/checkout@v4
-              with:
-                fetch-depth: "0"
             - uses: dtolnay/rust-toolchain@stable
               with:
                 targets: ${{ matrix.target }}
-            - name: 'Preflight: tag matches the package version and is on main'
-              run: |
-                version=$(awk -F'"' '/^version = /{print $2; exit}' Cargo.toml)
-                tag="${GITHUB_REF_NAME#v}"
-                test "$version" = "$tag"
-                git fetch --no-tags origin main
-                git merge-base --is-ancestor "$GITHUB_SHA" origin/main
             - name: Test
               run: cargo test --workspace --locked
             - name: Build
@@ -44,11 +57,12 @@ jobs:
                       target: aarch64-apple-darwin
     publish:
         name: publish
-        needs: build
+        needs: [preflight, build]
         permissions:
             contents: write
         runs-on: ubuntu-latest
         steps:
+            - uses: actions/checkout@v4
             - uses: actions/download-artifact@v4
               with:
                 merge-multiple: true
@@ -59,30 +73,9 @@ jobs:
               working-directory: dist
             - uses: softprops/action-gh-release@v2
               with:
-                body: |
-                    ACVC 0.1.2.
-
-                    Since 0.1.1:
-                    - `acvc assistant` tells an agent how `record` chooses a parent, which edge to use, and that `score` does not change the variant id.
-                    - The paper reads Scion against that gate. `promote` may be called by an agent or by a person. The section draws both workflows.
-                    - The README, the paper, and the TLC check of the frontier are in the repository. They describe which attempts stay out of Git.
-
-                    ACVC records hypotheses, trials, and the frontier outside Git. Git receives the tree `promote` copies. The caller may be an agent or a person.
-
-                    This release is covered by the BSD 3-Clause License in LICENSE.
-                    Redistribution and use in source and binary forms are permitted when the copyright notice, conditions, and disclaimer are retained.
-
-                    Archives contain the `acvc` binary and LICENSE.
-                    - Linux x86_64
-                    - macOS Apple Silicon
-
-                    Verify a download with SHA256SUMS.
+                body_path: ${{ needs.preflight.outputs.notes }}
                 files: |
                     dist/*.tar.gz
                     dist/SHA256SUMS
                 name: ACVC ${{ github.ref_name }}
-name: release
-"on":
-    push:
-        tags:
-            - v[0-9]+.[0-9]+.[0-9]+
+                prerelease: ${{ needs.preflight.outputs.prerelease == 'true' }}
