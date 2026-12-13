@@ -11,6 +11,8 @@ jobs:
             - run: cargo clippy --workspace --all-targets --locked -- -D warnings
             - name: Test the release preflight
               run: ./.github/scripts/tests/release-preflight.test.sh
+            - name: Test the rc cut gate
+              run: ./.github/scripts/tests/release-cut-check.test.sh
     train-trailers:
         if: startsWith(github.base_ref, 'rc/') || startsWith(github.base_ref, 'stable/')
         name: train trailers
@@ -44,3 +46,4 @@ name: ci
             - next
             - rc/**
             - stable/**
+    workflow_dispatch: {}
