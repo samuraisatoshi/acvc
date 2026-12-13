@@ -24,14 +24,23 @@ The rule for which attempts still compete was checked with TLC. The model, the r
 
 ## Install
 
-Build the `acvc` binary from this repository:
+With Homebrew on macOS or Linux:
+
+```bash
+brew tap samuraisatoshi/tap
+brew install samuraisatoshi/tap/acvc
+```
+
+The formula installs the verified binary of the newest stable release. Release candidates never reach the tap.
+
+Or build the `acvc` binary from this repository:
 
 ```bash
 cargo build --release -p acvc-cli
 install -m 755 target/release/acvc ~/.local/bin/acvc
 ```
 
-Release archives, when published, are Linux x86_64 and macOS Apple Silicon. Each archive contains the binary and `LICENSE`.
+Release archives, when published, are Linux x86_64, Linux arm64, macOS Apple Silicon and macOS x86_64. Each archive contains the binary and `LICENSE`. `SHA256SUMS` lists every archive; verify a download with `sha256sum -c SHA256SUMS`.
 
 The default output is JSON. Add `--format text` when you want sentences. Human sentences follow the computer locale (`LC_ALL`, then `LC_MESSAGES`, then `LANG`). English is the fallback. These four JSON status values do not change with language: `on_frontier`, `superseded`, `rejected`, `unmeasured`.
 
