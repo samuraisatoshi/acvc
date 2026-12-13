@@ -33,6 +33,15 @@ brew install samuraisatoshi/tap/acvc
 
 A fórmula instala o binário verificado da release estável mais nova. Release candidates nunca chegam ao tap.
 
+Com Scoop no Windows:
+
+```powershell
+scoop bucket add samuraisatoshi https://github.com/samuraisatoshi/scoop-bucket
+scoop install samuraisatoshi/acvc
+```
+
+O manifesto instala o zip verificado do Windows da release estável mais nova, e `scoop update acvc` acompanha as próximas releases. Release candidates nunca chegam ao bucket.
+
 Ou gere o binário `acvc` a partir deste repositório:
 
 ```bash
@@ -40,7 +49,7 @@ cargo build --release -p acvc-cli
 install -m 755 target/release/acvc ~/.local/bin/acvc
 ```
 
-Os arquivos de release, quando publicados, são Linux x86_64, Linux arm64, macOS Apple Silicon e macOS x86_64. Cada arquivo traz o binário e o `LICENSE`. O `SHA256SUMS` lista todos os arquivos; confira um download com `sha256sum -c SHA256SUMS`.
+Os arquivos de release, quando publicados, são Linux x86_64, Linux arm64, macOS Apple Silicon e macOS x86_64 (`.tar.gz`), mais Windows x86_64 (`.zip`). Cada arquivo traz o binário e o `LICENSE`. O `SHA256SUMS` lista todos os arquivos; confira um download com `sha256sum -c SHA256SUMS`.
 
 A saída padrão é JSON. Use `--format text` quando quiser frases. As frases seguem o idioma do computador (`LC_ALL`, depois `LC_MESSAGES`, depois `LANG`). O inglês é o recurso quando o idioma não é identificado. Estes quatro valores de status no JSON não dependem do idioma: `on_frontier`, `superseded`, `rejected`, `unmeasured`.
 
