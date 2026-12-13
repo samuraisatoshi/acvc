@@ -1,11 +1,11 @@
 ## Summary
 
-- **Target tier (`next` | `rc/vX.Y.Z` | `main` release promotion)**:
+- **Target tier (`next` | `rc/vX.Y.Z` | `stable/vX.Y` | `main` release promotion)**:
 - **Card (`CD-ACVC-NN`)**:
 - **Problem**:
 - **Mechanism (`file:line`)**:
 - **Solution**:
-- **Regression trailer (`Fixes: <sha>`, required for `rc/vX.Y.Z`)**:
+- **Trailers for `rc/*` and `stable/*` (`Fixes: <sha>` or `Release: vX.Y.Z`, plus `(cherry picked from commit <sha>)` or `Upstream: n/a - <reason>`)**:
 
 ## Architecture checklist
 
