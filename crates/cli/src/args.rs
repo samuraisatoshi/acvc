@@ -10,7 +10,7 @@ pub enum Format {
 }
 
 #[derive(Parser, Debug)]
-#[command(name = "acvc")]
+#[command(name = "acvc", version)]
 pub struct Cli {
     #[arg(long, global = true)]
     pub repo: Option<PathBuf>,

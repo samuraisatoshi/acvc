@@ -71,8 +71,8 @@ def render(repo: str, tag: str, version: str, sums: dict[str, str]) -> str:
   end
 
   test do
-    output = shell_output("#{{bin}}/acvc assistant")
-    assert_match "acvc-assistant", output
+    output = shell_output("#{{bin}}/acvc --version")
+    assert_match version.to_s, output
   end
 end
 '''
