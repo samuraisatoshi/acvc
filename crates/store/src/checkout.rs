@@ -52,7 +52,12 @@ fn apply_mode(to: &Path, mode: u32) -> Result<()> {
 
 // obsidian-vault/11-Domain-Reference/acvc-windows.md
 #[cfg(not(unix))]
-fn apply_mode(_to: &Path, _mode: u32) -> Result<()> {
-    Ok(())
+#[allow(clippy::permissions_set_readonly_false)]
+fn apply_mode(to: &Path, _mode: u32) -> Result<()> {
+    let mut perms = fs::metadata(to)
+        .map_err(|err| io_err(err, "stat", to))?
+        .permissions();
+    perms.set_readonly(false);
+    fs::set_permissions(to, perms).map_err(|err| io_err(err, "chmod", to))
 }
 

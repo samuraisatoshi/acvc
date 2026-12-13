@@ -7,7 +7,7 @@ jobs:
             - uses: dtolnay/rust-toolchain@stable
               with:
                 components: clippy
-            - run: cargo test --workspace --locked
+            - run: cargo test --workspace --locked --no-fail-fast
             - run: cargo clippy --workspace --all-targets --locked -- -D warnings
             - name: Test the release preflight
               run: ./.github/scripts/tests/release-preflight.test.sh
@@ -44,7 +44,7 @@ jobs:
               run: git config --global core.autocrlf false
             - uses: actions/checkout@v4
             - uses: dtolnay/rust-toolchain@stable
-            - run: cargo test --workspace --locked
+            - run: cargo test --workspace --locked --no-fail-fast
 name: ci
 "on":
     pull_request:
