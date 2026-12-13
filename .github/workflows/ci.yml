@@ -13,6 +13,10 @@ jobs:
               run: ./.github/scripts/tests/release-preflight.test.sh
             - name: Test the rc cut gate
               run: ./.github/scripts/tests/release-cut-check.test.sh
+            - name: Test the release checksums
+              run: ./.github/scripts/tests/release-checksums.test.sh
+            - name: Test the Homebrew formula renderer
+              run: python3 addons/homebrew/test_render_formula.py
     train-trailers:
         if: startsWith(github.base_ref, 'rc/') || startsWith(github.base_ref, 'stable/')
         name: train trailers

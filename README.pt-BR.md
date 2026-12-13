@@ -24,14 +24,23 @@ A regra de quais tentativas ainda competem foi conferida com o TLC. O modelo, a 
 
 ## Instalar
 
-Gere o binário `acvc` a partir deste repositório:
+Com Homebrew no macOS ou no Linux:
+
+```bash
+brew tap samuraisatoshi/tap
+brew install samuraisatoshi/tap/acvc
+```
+
+A fórmula instala o binário verificado da release estável mais nova. Release candidates nunca chegam ao tap.
+
+Ou gere o binário `acvc` a partir deste repositório:
 
 ```bash
 cargo build --release -p acvc-cli
 install -m 755 target/release/acvc ~/.local/bin/acvc
 ```
 
-Os arquivos de release, quando publicados, são Linux x86_64 e macOS Apple Silicon. Cada arquivo traz o binário e o `LICENSE`.
+Os arquivos de release, quando publicados, são Linux x86_64, Linux arm64, macOS Apple Silicon e macOS x86_64. Cada arquivo traz o binário e o `LICENSE`. O `SHA256SUMS` lista todos os arquivos; confira um download com `sha256sum -c SHA256SUMS`.
 
 A saída padrão é JSON. Use `--format text` quando quiser frases. As frases seguem o idioma do computador (`LC_ALL`, depois `LC_MESSAGES`, depois `LANG`). O inglês é o recurso quando o idioma não é identificado. Estes quatro valores de status no JSON não dependem do idioma: `on_frontier`, `superseded`, `rejected`, `unmeasured`.
 
