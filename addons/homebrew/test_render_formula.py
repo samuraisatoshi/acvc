@@ -51,6 +51,7 @@ class RenderFormula(unittest.TestCase):
             self.assertIn(f'url "{url}"\n      sha256 "{digest(i + 1)}"', text)
         self.assertIn('version "0.2.0"', text)
         self.assertIn("class Acvc < Formula", text)
+        self.assertIn('shell_output("#{bin}/acvc --version")', text)
 
     def test_passes_the_tap_audit_rules(self) -> None:
         proc, out = self.run_script(self.sums())
