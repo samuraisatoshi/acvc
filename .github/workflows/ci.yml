@@ -9,11 +9,41 @@ jobs:
                 components: clippy
             - run: cargo test --workspace --locked
             - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+            - name: Test the release preflight
+              run: ./.github/scripts/tests/release-preflight.test.sh
+            - name: Test the rc cut gate
+              run: ./.github/scripts/tests/release-cut-check.test.sh
+    train-trailers:
+        if: startsWith(github.base_ref, 'rc/') || startsWith(github.base_ref, 'stable/')
+        name: train trailers
+        permissions:
+            contents: read
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                fetch-depth: "0"
+            - name: Check the fix trailers of the pull request
+              env:
+                BASE_REF: ${{ github.base_ref }}
+                PR_BODY: ${{ github.event.pull_request.body }}
+              run: ./.github/scripts/check-train-trailers.sh
+            - name: Test the trailer check
+              run: ./.github/scripts/tests/check-train-trailers.test.sh
 name: ci
 "on":
     pull_request:
         branches:
             - '**'
+        types:
+            - opened
+            - synchronize
+            - reopened
+            - edited
     push:
         branches:
             - main
+            - next
+            - rc/**
+            - stable/**
+    workflow_dispatch: {}

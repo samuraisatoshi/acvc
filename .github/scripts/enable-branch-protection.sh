@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applies the release-train rulesets (main, next, rc/*) to the GitHub repository. Rules: CONTRIBUTING.md.
+# Applies the release-train rulesets (main, next, rc/*, stable/*) to the GitHub repository. Rules: CONTRIBUTING.md.
 set -euo pipefail
 
 REPO="${1:-samuraisatoshi/acvc}"
@@ -9,14 +9,16 @@ if [[ -n "${DRY_RUN:-}" ]]; then
   gh() { echo "dry-run: gh $*" >&2; }
 fi
 
-echo "[1/3] Enforcing squash-only merges and automatic head-branch cleanup on $REPO..."
+echo "[1/3] Allowing squash and merge commits (rulesets pick one per branch) on $REPO..."
 gh api -X PATCH "repos/$REPO" \
   -F allow_squash_merge=true \
-  -F allow_merge_commit=false \
+  -F allow_merge_commit=true \
   -F allow_rebase_merge=false \
   -F delete_branch_on_merge=true \
   -f squash_merge_commit_title=PR_TITLE \
-  -f squash_merge_commit_message=PR_BODY >/dev/null
+  -f squash_merge_commit_message=PR_BODY \
+  -f merge_commit_title=PR_TITLE \
+  -f merge_commit_message=PR_BODY >/dev/null
 
 echo "[2/3] Enabling private vulnerability reporting..."
 gh api -X PUT "repos/$REPO/private-vulnerability-reporting" >/dev/null || true
@@ -40,11 +42,7 @@ upsert_ruleset() {
 }
 
 pr_and_ci() {
-  local name="$1" include="$2" linear="$3"
-  local linear_rule=""
-  if [[ "$linear" == "yes" ]]; then
-    linear_rule='{ "type": "required_linear_history" },'
-  fi
+  local name="$1" include="$2"
   cat <<JSON
 {
   "name": "$name",
@@ -55,7 +53,6 @@ pr_and_ci() {
   "rules": [
     { "type": "deletion" },
     { "type": "non_fast_forward" },
-    $linear_rule
     {
       "type": "pull_request",
       "parameters": {
@@ -80,7 +77,7 @@ JSON
 }
 
 codeowner() {
-  local name="$1" include="$2"
+  local name="$1" include="$2" methods="$3"
   cat <<JSON
 {
   "name": "$name",
@@ -99,7 +96,7 @@ codeowner() {
         "require_code_owner_review": true,
         "require_last_push_approval": true,
         "required_review_thread_resolution": true,
-        "allowed_merge_methods": ["squash"]
+        "allowed_merge_methods": $methods
       }
     }
   ]
@@ -107,13 +104,31 @@ codeowner() {
 JSON
 }
 
-echo "[3/3] Applying release-train rulesets (main, next, rc/*)..."
+retire_ruleset() {
+  local name="$1" existing_id
+  if [[ -n "${DRY_RUN:-}" ]]; then
+    echo "dry-run: retire ruleset '$name' if present" >&2
+    return
+  fi
+  existing_id="$(gh api "repos/$REPO/rulesets" --jq ".[] | select(.name == \"$name\") | .id" | head -n 1 || true)"
+  if [[ -n "$existing_id" ]]; then
+    echo "  Retiring ruleset '$name' (id=$existing_id)..."
+    gh api -X DELETE "repos/$REPO/rulesets/$existing_id" >/dev/null
+  fi
+}
+
+echo "[3/3] Applying release-train rulesets (main, next, rc/*, stable/*)..."
 MAIN='["refs/heads/main"]'
-TRAIN='["refs/heads/next", "refs/heads/rc/*"]'
-upsert_ruleset "main-mandatory-pr-and-ci" "$(pr_and_ci main-mandatory-pr-and-ci "$MAIN" yes)"
-upsert_ruleset "main-codeowner-approval" "$(codeowner main-codeowner-approval "$MAIN")"
-upsert_ruleset "next-and-rc-mandatory-pr-and-ci" "$(pr_and_ci next-and-rc-mandatory-pr-and-ci "$TRAIN" no)"
-upsert_ruleset "next-and-rc-codeowner-approval" "$(codeowner next-and-rc-codeowner-approval "$TRAIN")"
+NEXT='["refs/heads/next"]'
+RELEASE='["refs/heads/rc/*", "refs/heads/stable/*"]'
+upsert_ruleset "main-mandatory-pr-and-ci" "$(pr_and_ci main-mandatory-pr-and-ci "$MAIN")"
+upsert_ruleset "main-codeowner-approval" "$(codeowner main-codeowner-approval "$MAIN" '["merge"]')"
+upsert_ruleset "next-mandatory-pr-and-ci" "$(pr_and_ci next-mandatory-pr-and-ci "$NEXT")"
+upsert_ruleset "next-codeowner-approval" "$(codeowner next-codeowner-approval "$NEXT" '["squash"]')"
+upsert_ruleset "release-branches-mandatory-pr-and-ci" "$(pr_and_ci release-branches-mandatory-pr-and-ci "$RELEASE")"
+upsert_ruleset "release-branches-codeowner-approval" "$(codeowner release-branches-codeowner-approval "$RELEASE" '["squash", "merge"]')"
+retire_ruleset "next-and-rc-mandatory-pr-and-ci"
+retire_ruleset "next-and-rc-codeowner-approval"
 
 echo "Rulesets on $REPO:"
 gh api "repos/$REPO/rulesets" --jq '.[] | {id, name, enforcement}'
