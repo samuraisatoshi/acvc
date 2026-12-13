@@ -17,6 +17,8 @@ jobs:
               run: ./.github/scripts/tests/release-checksums.test.sh
             - name: Test the Homebrew formula renderer
               run: python3 addons/homebrew/test_render_formula.py
+            - name: Test the Scoop manifest renderer
+              run: python3 addons/scoop/test_render_manifest.py
     train-trailers:
         if: startsWith(github.base_ref, 'rc/') || startsWith(github.base_ref, 'stable/')
         name: train trailers
