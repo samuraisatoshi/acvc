@@ -135,15 +135,28 @@ fn walk(root: &Path, dir: &Path, rules: &[String], out: &mut Vec<ListedFile>) ->
     Ok(())
 }
 
-fn stat_of(meta: &fs::Metadata) -> FileStat {
+// obsidian-vault/11-Domain-Reference/acvc-windows.md
+#[cfg(unix)]
+fn executable_and_inode(meta: &fs::Metadata) -> (bool, u64) {
     use std::os::unix::fs::MetadataExt;
+    (meta.mode() & 0o111 != 0, meta.ino())
+}
+
+// obsidian-vault/11-Domain-Reference/acvc-windows.md
+#[cfg(not(unix))]
+fn executable_and_inode(_meta: &fs::Metadata) -> (bool, u64) {
+    (false, 0)
+}
+
+fn stat_of(meta: &fs::Metadata) -> FileStat {
+    let (executable, inode) = executable_and_inode(meta);
     let mtime_nsec = meta
         .modified()
         .ok()
         .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
         .map(|duration| i64::try_from(duration.as_nanos()).unwrap_or(i64::MAX))
         .unwrap_or(0);
-    let mode = if meta.mode() & 0o111 != 0 {
+    let mode = if executable {
         acvc_domain::EXEC_MODE
     } else {
         acvc_domain::FILE_MODE
@@ -153,7 +166,7 @@ fn stat_of(meta: &fs::Metadata) -> FileStat {
         fingerprint: Fingerprint {
             size: meta.len(),
             mtime_nsec,
-            inode: meta.ino(),
+            inode,
         },
     }
 }

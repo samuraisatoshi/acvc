@@ -27,6 +27,9 @@ jobs:
             contents: read
         runs-on: ${{ matrix.os }}
         steps:
+            - name: Keep LF line endings
+              if: runner.os == 'Windows'
+              run: git config --global core.autocrlf false
             - uses: actions/checkout@v4
             - uses: dtolnay/rust-toolchain@stable
               with:
@@ -37,6 +40,7 @@ jobs:
             - name: Build
               run: cargo build --locked --release -p acvc-cli --target ${{ matrix.target }}
             - name: Package
+              if: runner.os != 'Windows'
               run: |
                 name="acvc-${GITHUB_REF_NAME}-${{ matrix.target }}"
                 mkdir "$name"
@@ -44,10 +48,25 @@ jobs:
                 cp LICENSE "$name/LICENSE"
                 chmod 755 "$name/acvc"
                 tar -czf "$name.tar.gz" "$name"
+            - name: Package
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: |
+                $name = "acvc-$env:GITHUB_REF_NAME-${{ matrix.target }}"
+                New-Item -ItemType Directory -Path $name | Out-Null
+                Copy-Item "target/${{ matrix.target }}/release/acvc.exe" "$name/acvc.exe"
+                Copy-Item LICENSE "$name/LICENSE"
+                Compress-Archive -Path $name -DestinationPath "$name.zip"
+            - name: Smoke test the archive
+              if: matrix.native
+              shell: bash
+              run: .github/scripts/smoke-archive.sh "$GITHUB_REF_NAME" "${{ matrix.target }}"
             - uses: actions/upload-artifact@v4
               with:
                 name: ${{ matrix.target }}
-                path: acvc-*.tar.gz
+                path: |
+                    acvc-*.tar.gz
+                    acvc-*.zip
         strategy:
             fail-fast: false
             matrix:
@@ -64,6 +83,9 @@ jobs:
                     - os: macos-latest
                       target: x86_64-apple-darwin
                       native: false
+                    - os: windows-latest
+                      target: x86_64-pc-windows-msvc
+                      native: true
     publish:
         name: publish
         needs: [preflight, build]
@@ -84,6 +106,7 @@ jobs:
                 body_path: ${{ needs.preflight.outputs.notes }}
                 files: |
                     dist/*.tar.gz
+                    dist/*.zip
                     dist/SHA256SUMS
                 name: ACVC ${{ github.ref_name }}
                 prerelease: ${{ needs.preflight.outputs.prerelease == 'true' }}
