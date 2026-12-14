@@ -485,6 +485,11 @@ fn mcp_promote_has_no_force_and_refuses_off_the_frontier_even_when_the_policy_al
                 "force": true,
                 "reason": "agent wants it"
             }}}),
+            json!({"method": "tools/call", "params": {"name": "promote", "arguments": {
+                "repo": lab.repo,
+                "variant": lab.beaten.to_hex(),
+                "git": lab.git
+            }}}),
         ],
     );
     let tools = answers[0]["result"]["tools"].as_array().unwrap();
@@ -492,7 +497,10 @@ fn mcp_promote_has_no_force_and_refuses_off_the_frontier_even_when_the_policy_al
     let properties = promote["inputSchema"]["properties"].as_object().unwrap();
     assert!(!properties.contains_key("force"), "{properties:?}");
     assert!(!properties.contains_key("reason"), "{properties:?}");
-    let call = &answers[1]["result"];
+    let refused = &answers[1];
+    assert_eq!(refused["error"]["data"]["code"], "invalid_arguments", "{refused}");
+    assert_eq!(refused["error"]["data"]["context"]["field"], "force", "{refused}");
+    let call = &answers[2]["result"];
     assert_eq!(call["isError"], true, "{call}");
     let text = call["content"][0]["text"].as_str().unwrap();
     let error: Value = serde_json::from_str(text.trim()).unwrap();

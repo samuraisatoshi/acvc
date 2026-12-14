@@ -66,7 +66,7 @@ Visores, todos chamam o executável:
 
 - `web` — página em `127.0.0.1:9420`.
 - `tui` — terminal.
-- `mcp` — servidor stdio. Não abre o SQLite. Cada ferramenta reexecuta o binário.
+- `mcp` — servidor stdio. Não abre o SQLite. Cada ferramenta reexecuta o binário. As ferramentas são os comandos do agente; `tui`, `web`, `serve`, `obsidian` e `mcp` não são listados e recusam. Todo schema de entrada é fechado: campo desconhecido, tipo errado ou valor fora das opções falha com `invalid_arguments` e `context.field`, nunca com texto da linha de comando. O resultado vem como texto e como `structuredContent` (um array é `{"items": [...]}`); as ferramentas de leitura publicam um `outputSchema`.
 - `obsidian` — instala o visor no vault. O comando no Obsidian é Open ACVC.
 
 Remoto: `serve`, `push`, `fetch`. O remoto não faz checkout nem merge. Não reenvia objeto que o outro lado já tem.

@@ -66,7 +66,7 @@ Visualiseurs, tous appellent l'exécutable :
 
 - `web` — page sur `127.0.0.1:9420`.
 - `tui` — terminal.
-- `mcp` — serveur stdio. Il n'ouvre pas SQLite. Chaque outil réexécute le binaire.
+- `mcp` — serveur stdio. Il n'ouvre pas SQLite. Chaque outil réexécute le binaire. Les outils sont les commandes de l'agent ; `tui`, `web`, `serve`, `obsidian` et `mcp` ne sont pas listés et refusent. Tout schéma d'entrée est fermé : un champ inconnu, un mauvais type ou une valeur hors des choix échoue avec `invalid_arguments` et `context.field`, jamais avec du texte de ligne de commande. Le résultat arrive en texte et en `structuredContent` (un tableau est `{"items": [...]}`) ; les outils de lecture publient un `outputSchema`.
 - `obsidian` — installe le visualiseur dans le vault. La commande dans Obsidian est Open ACVC.
 
 Distant : `serve`, `push`, `fetch`. Le distant ne fait ni checkout ni merge. Il ne renvoie pas un objet que l'autre côté a déjà.

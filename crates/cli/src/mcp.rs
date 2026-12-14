@@ -89,11 +89,15 @@ fn call(message: &Value) -> Result<Value> {
         .pointer("/params/arguments")
         .cloned()
         .unwrap_or(Value::Object(serde_json::Map::new()));
-    let (failed, text) = mcp_tools::call(name, &arguments)?;
-    Ok(json!({
-        "content": [{"type": "text", "text": text}],
-        "isError": failed
-    }))
+    let outcome = mcp_tools::call(name, &arguments)?;
+    let mut result = json!({
+        "content": [{"type": "text", "text": outcome.text}],
+        "isError": outcome.failed
+    });
+    if let (false, Some(structured)) = (outcome.failed, outcome.structured) {
+        result["structuredContent"] = structured;
+    }
+    Ok(result)
 }
 
 fn read_message(reader: &mut impl BufRead) -> Result<Option<Frame>> {

@@ -21,13 +21,9 @@ const TOOLS: &[&str] = &[
     "why",
     "backtrack",
     "pack",
-    "serve",
     "push",
     "fetch",
     "promote",
-    "tui",
-    "web",
-    "obsidian",
     "context",
     "guide",
     "assistant",
@@ -100,13 +96,15 @@ fn mcp_lists_every_verb_and_keeps_the_cli_error() {
     assert_eq!(hello["result"]["serverInfo"]["name"], "acvc");
 
     let listed = client.request(2, "tools/list", json!({}));
-    let names: Vec<String> = listed["result"]["tools"]
+    let mut names: Vec<String> = listed["result"]["tools"]
         .as_array()
         .unwrap()
         .iter()
         .map(|tool| tool["name"].as_str().unwrap().to_string())
         .collect();
-    let expected: Vec<String> = TOOLS.iter().map(|name| (*name).to_string()).collect();
+    let mut expected: Vec<String> = TOOLS.iter().map(|name| (*name).to_string()).collect();
+    names.sort();
+    expected.sort();
     assert_eq!(names, expected);
 
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/acvc-tests/mcp");
@@ -125,22 +123,22 @@ fn mcp_lists_every_verb_and_keeps_the_cli_error() {
     let failed = client.request(
         4,
         "tools/call",
-        json!({"name": "campaign_create", "arguments": {"repo": repo, "name": "nope"}}),
+        json!({"name": "frontier", "arguments": {"repo": repo, "campaign": "nope"}}),
     );
     assert_eq!(failed["result"]["isError"], true);
     let tool_error = failed["result"]["content"][0]["text"].as_str().unwrap();
     let direct = Command::new(env!("CARGO_BIN_EXE_acvc"))
         .arg("--repo")
         .arg(&repo)
-        .args(["campaign", "create", "nope"])
+        .args(["frontier", "--campaign", "nope"])
         .output()
         .unwrap();
     assert!(!direct.status.success());
     let cli_error = String::from_utf8(direct.stderr).unwrap();
     assert_eq!(tool_error.trim(), cli_error.trim());
     let parsed: Value = serde_json::from_str(tool_error.trim()).unwrap();
+    assert_eq!(parsed["code"], "campaign_not_found", "{tool_error}");
     assert!(parsed.get("error").is_some(), "{tool_error}");
-    assert!(parsed.get("context").is_some(), "{tool_error}");
 }
 
 fn rpc_error(response: &Value) -> (i64, &str) {
@@ -195,7 +193,10 @@ fn mcp_score_requires_a_key_or_a_trace_and_refuses_a_call_with_neither() {
         .find(|tool| tool["name"] == "score")
         .unwrap();
     let either = score["inputSchema"]["anyOf"].as_array().unwrap();
-    assert!(either.contains(&json!({"required": ["key"]})), "{either:?}");
+    assert!(
+        either.contains(&json!({"required": ["key", "metrics"]})),
+        "{either:?}"
+    );
     assert!(
         either.contains(&json!({"required": ["from_trace"]})),
         "{either:?}"
