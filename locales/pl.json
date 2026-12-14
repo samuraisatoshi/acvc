@@ -209,5 +209,9 @@
   "brief_omitted": "Jeszcze {count} nie pokazano; zwiększ --limit.",
   "brief_tree": "Hipotezy ({count}):",
   "brief_next_seed": "Dalej: zasiej pierwszą hipotezę.",
-  "brief_next_score": "Dalej: zmierz {id} w {metrics}."
+  "brief_next_score": "Dalej: zmierz {id} w {metrics}.",
+  "effect_status": "Stan: {status}.",
+  "effect_entered": "Weszła na front.",
+  "effect_beat": "Pokonała: {ids}.",
+  "next_record": "Dalej: zapisz na podstawie {id}."
 }

@@ -54,7 +54,7 @@ Lecture, avant d'agir :
 - `init` — crée le store.
 - `campaign create NOM --metric nom:higher|lower` — le schéma. Il peut y avoir plus d'une métrique.
 - `seed` — la première hypothèse de la campagne. Une seconde origine est refusée. Le chemin suivant est `record`.
-- `record` — le dossier a changé. Sans `--parent`, le parent est l'hypothèse du workspace, et le workspace désigne ensuite la nouvelle hypothèse. Arête par défaut : `mutate`.
+- `record` — le dossier a changé. Sans `--parent`, le parent est l'hypothèse du workspace, et le workspace désigne ensuite la nouvelle hypothèse. Arête par défaut : `mutate`. Chaque écriture (`record`, `score`, `reject`) répond avec `status` et `next` : le seul appel qui fait avancer la campagne, par exemple `{"do":"score","variant":ID,"metrics":[...]}` ou `{"do":"record","parent":ID}`. `score` dit aussi `entered` (la frontière contient maintenant cette hypothèse) et `beat` (les ids qu'elle a fait sortir de la frontière). Suivez `next` au lieu de relire la campagne ; un `score` rejoué ne signale aucun changement.
 - `score --key CLE --metric nom=nombre` — ajoute un essai sur la même variante. L'identifiant ne change pas. Il n'efface pas les précédents. `--key` est obligatoire (1 à 128 caractères parmi `A-Za-z0-9._:-`). La même clé avec les mêmes nombres répond `duplicate: true` et n'écrit rien. La même clé avec d'autres nombres échoue avec `idempotency_conflict`.
 - `reject --reason "..."` — acte explicite. Le motif reste dans le graphe.
 - `spend --tokens N` — livre à part. Il n'entre pas dans le hash, ce n'est pas une métrique et il ne verrouille pas `record`. Zéro jeton est refusé.

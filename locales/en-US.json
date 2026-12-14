@@ -215,5 +215,9 @@
   "brief_omitted": "{count} more not shown; raise --limit.",
   "brief_tree": "Hypotheses ({count}):",
   "brief_next_seed": "Next: seed the first hypothesis.",
-  "brief_next_score": "Next: score {id} on {metrics}."
+  "brief_next_score": "Next: score {id} on {metrics}.",
+  "effect_status": "Status: {status}.",
+  "effect_entered": "Entered the frontier.",
+  "effect_beat": "Beat: {ids}.",
+  "next_record": "Next: record from {id}."
 }

@@ -167,7 +167,7 @@ impl App {
     }
 }
 
-fn status_of(rejected: bool, frontier: bool, measured: bool) -> &'static str {
+pub(crate) fn status_of(rejected: bool, frontier: bool, measured: bool) -> &'static str {
     if rejected {
         acvc_domain::REJECTED
     } else if frontier {

@@ -209,5 +209,9 @@
   "brief_omitted": "{count} de plus non affichées ; augmentez --limit.",
   "brief_tree": "Hypothèses ({count}) :",
   "brief_next_seed": "Ensuite : semer la première hypothèse.",
-  "brief_next_score": "Ensuite : mesurer {id} sur {metrics}."
+  "brief_next_score": "Ensuite : mesurer {id} sur {metrics}.",
+  "effect_status": "État : {status}.",
+  "effect_entered": "Entrée sur la frontière.",
+  "effect_beat": "A battu : {ids}.",
+  "next_record": "Ensuite : enregistrer à partir de {id}."
 }

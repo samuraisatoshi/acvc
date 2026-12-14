@@ -209,5 +209,9 @@
   "brief_omitted": "Ещё {count} не показано; увеличьте --limit.",
   "brief_tree": "Гипотезы ({count}):",
   "brief_next_seed": "Дальше: посеять первую гипотезу.",
-  "brief_next_score": "Дальше: измерить {id} по {metrics}."
+  "brief_next_score": "Дальше: измерить {id} по {metrics}.",
+  "effect_status": "Состояние: {status}.",
+  "effect_entered": "Вошла на фронт.",
+  "effect_beat": "Победила: {ids}.",
+  "next_record": "Дальше: записать на основе {id}."
 }

@@ -75,6 +75,8 @@ Mantenha `.acvc/` em disco local. Um store em pasta de rede, ou em Dropbox, OneD
 
 Um agente lê a campanha com `acvc context --view summary` (a ferramenta `context` do MCP responde assim por padrão): a fronteira, os becos sem saída com o motivo, o que ainda falta medir e `next`. Custa menos de 3 KB com 30 hipóteses, onde o mapa completo custa 19 KB, e continua limitado conforme a campanha cresce. `--view tree` é uma tabela com todas as hipóteses, o pai e quem a superou; `--view full` é o mapa inteiro. Os ids são curtos (12 hex ou mais, sempre resolvíveis); `--ids full` dá 64 hex. Uma tabela declara `cols` uma vez e manda um array por linha; `n` é o tamanho real e `omitted` as linhas cortadas por `--limit`.
 
+Toda escrita (`record`, `score`, `reject`) responde com `status` e com `next`: a única chamada que faz a campanha avançar, por exemplo `{"do":"score","variant":ID,"metrics":[...]}` ou `{"do":"record","parent":ID}`. O `score` diz também `entered` (a fronteira agora tem esta hipótese) e `beat` (os ids que ele tirou da fronteira). Siga o `next` em vez de reler a campanha; um `score` repetido não informa mudança.
+
 ### MCP
 
 `acvc mcp` fala MCP em stdio. Ele não abre o armazenamento. Cada ferramenta sobe o binário `acvc` de novo e devolve a saída desse processo.

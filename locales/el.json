@@ -209,5 +209,9 @@
   "brief_omitted": "Άλλες {count} δεν εμφανίζονται· αυξήστε το --limit.",
   "brief_tree": "Υποθέσεις ({count}):",
   "brief_next_seed": "Επόμενο: σπείρτε την πρώτη υπόθεση.",
-  "brief_next_score": "Επόμενο: μετρήστε το {id} στο {metrics}."
+  "brief_next_score": "Επόμενο: μετρήστε το {id} στο {metrics}.",
+  "effect_status": "Κατάσταση: {status}.",
+  "effect_entered": "Μπήκε στο μέτωπο.",
+  "effect_beat": "Νίκησε: {ids}.",
+  "next_record": "Επόμενο: καταγράψτε από το {id}."
 }

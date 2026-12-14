@@ -54,7 +54,7 @@ Escritura:
 - `init` — crea el store.
 - `campaign create NOMBRE --metric nombre:higher|lower` — el esquema. Puede haber más de una métrica.
 - `seed` — la primera hipótesis de la campaña. El segundo origen se rechaza. El camino siguiente es `record`.
-- `record` — la carpeta cambió. Sin `--parent`, el padre es la hipótesis del workspace, y el workspace pasa a apuntar a la hipótesis nueva. Arista predeterminada: `mutate`.
+- `record` — la carpeta cambió. Sin `--parent`, el padre es la hipótesis del workspace, y el workspace pasa a apuntar a la hipótesis nueva. Arista predeterminada: `mutate`. Cada escritura (`record`, `score`, `reject`) responde con `status` y con `next`: la única llamada que hace avanzar la campaña, por ejemplo `{"do":"score","variant":ID,"metrics":[...]}` o `{"do":"record","parent":ID}`. `score` también dice `entered` (la frontera ahora contiene esta hipótesis) y `beat` (los ids que sacó de la frontera). Sigue `next` en vez de releer la campaña; un `score` repetido no informa cambios.
 - `score --key CLAVE --metric nombre=número` — añade un ensayo en la misma variante. El identificador no cambia. No borra los anteriores. `--key` es obligatoria (de 1 a 128 caracteres de `A-Za-z0-9._:-`). La misma clave con los mismos números responde `duplicate: true` y no escribe nada. La misma clave con otros números falla con `idempotency_conflict`.
 - `reject --reason "..."` — acto explícito. El motivo queda en el grafo.
 - `spend --tokens N` — libro aparte. No entra en el hash, no es métrica y no traba `record`. Cero tokens se rechaza.

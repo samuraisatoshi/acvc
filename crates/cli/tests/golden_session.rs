@@ -7,7 +7,7 @@ use std::process::Command;
 use serde_json::{Map, Value, json};
 
 const ERROR_FIELDS_ADDED_AFTER_0_1_2: &[&str] = &["code", "hint", "retryable"];
-// Added to why and promote by CD-ACVC-24; every 0.1.2 field keeps its value.
+// Added by CD-ACVC-24 (why, promote) and CD-ACVC-10 (record, score, reject); every 0.1.2 field keeps its value.
 const STDOUT_FIELDS_ADDED_AFTER_0_1_2: &[&str] = &[
     "promotions",
     "already_promoted",
@@ -15,6 +15,9 @@ const STDOUT_FIELDS_ADDED_AFTER_0_1_2: &[&str] = &[
     "forced",
     "reason",
     "commit",
+    "entered",
+    "beat",
+    "next",
 ];
 
 struct Session {

@@ -215,5 +215,9 @@
   "brief_omitted": "Mais {count} não mostradas; aumente --limit.",
   "brief_tree": "Hipóteses ({count}):",
   "brief_next_seed": "Próximo: semear a primeira hipótese.",
-  "brief_next_score": "Próximo: medir {id} em {metrics}."
+  "brief_next_score": "Próximo: medir {id} em {metrics}.",
+  "effect_status": "Estado: {status}.",
+  "effect_entered": "Entrou na fronteira.",
+  "effect_beat": "Superou: {ids}.",
+  "next_record": "Próximo: registrar a partir de {id}."
 }

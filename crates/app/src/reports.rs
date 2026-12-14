@@ -42,6 +42,7 @@ pub struct StatusReport {
 #[derive(Clone, Debug)]
 pub struct RecordReport {
     pub variant: Hash,
+    pub campaign: String,
     pub tree: Hash,
     pub hashed: usize,
     pub reused: usize,
