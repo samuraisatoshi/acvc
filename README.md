@@ -75,6 +75,8 @@ Keep `.acvc/` on a local disk. A store on a network folder, or in a Dropbox, One
 
 An agent reads the campaign with `acvc context --view summary` (the MCP `context` tool answers that way by default): the frontier, the dead ends with their reasons, what still lacks a number, and `next`. It costs under 3 KB at 30 hypotheses where the full map costs 19 KB, and it stays bounded as the campaign grows. `--view tree` is one table of every hypothesis with its parent and who beat it; `--view full` is the whole map. Ids are short (12 hex or more, always resolvable); `--ids full` gives 64 hex. A table declares its `cols` once and sends one array per row; `n` is its true length and `omitted` the rows cut by `--limit`.
 
+Every write (`record`, `score`, `reject`) answers with `status`, and with `next`: the one call that moves the campaign forward, for example `{"do":"score","variant":ID,"metrics":[...]}` or `{"do":"record","parent":ID}`. `score` also says `entered` (the frontier now holds this hypothesis) and `beat` (the ids it pushed off the frontier). Follow `next` instead of reading the campaign again; a replayed `score` reports no change.
+
 ### MCP
 
 `acvc mcp` speaks MCP on stdio. It does not open the store. Each tool starts the `acvc` binary again and returns that process's output.

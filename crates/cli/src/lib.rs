@@ -4,6 +4,7 @@
 mod args;
 mod assistant;
 mod brief;
+mod effects;
 mod consult;
 mod dispatch;
 mod error_body;

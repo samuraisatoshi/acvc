@@ -4,6 +4,7 @@
 
 mod cloud;
 mod context;
+mod effect;
 mod exchange;
 mod ids;
 mod materialize;
@@ -28,6 +29,7 @@ use acvc_domain::{
 };
 
 pub use context::{ContextNode, ContextReport};
+pub use effect::{Effect, Next, Standing};
 pub use exchange::{AcceptReport, ObjectBytes, Offer};
 pub use record::RecordRequest;
 pub use reports::*;

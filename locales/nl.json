@@ -209,5 +209,9 @@
   "brief_omitted": "Nog {count} niet getoond; verhoog --limit.",
   "brief_tree": "Hypotheses ({count}):",
   "brief_next_seed": "Volgende: de eerste hypothese zaaien.",
-  "brief_next_score": "Volgende: {id} meten op {metrics}."
+  "brief_next_score": "Volgende: {id} meten op {metrics}.",
+  "effect_status": "Status: {status}.",
+  "effect_entered": "Op de grens gekomen.",
+  "effect_beat": "Versloeg: {ids}.",
+  "next_record": "Volgende: vastleggen vanaf {id}."
 }

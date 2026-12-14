@@ -54,7 +54,7 @@ Write:
 - `init` — creates the store.
 - `campaign create NAME --metric name:higher|lower` — the schema. There can be more than one metric.
 - `seed` — the first hypothesis of the campaign. A second origin is refused. The next path is `record`.
-- `record` — the folder changed. Without `--parent`, the parent is the hypothesis the workspace points at, and the workspace then points at the new hypothesis. Default edge: `mutate`.
+- `record` — the folder changed. Without `--parent`, the parent is the hypothesis the workspace points at, and the workspace then points at the new hypothesis. Default edge: `mutate`. Every write (`record`, `score`, `reject`) answers with `status`, and with `next`: the one call that moves the campaign forward, for example `{"do":"score","variant":ID,"metrics":[...]}` or `{"do":"record","parent":ID}`. `score` also says `entered` (the frontier now holds this hypothesis) and `beat` (the ids it pushed off the frontier). Follow `next` instead of reading the campaign again; a replayed `score` reports no change.
 - `score --key KEY --metric name=number` — appends a trial on the same variant. The identifier does not change. It does not erase the earlier trials. `--key` is required (1 to 128 characters from `A-Za-z0-9._:-`). The same key with the same numbers answers `duplicate: true` and writes nothing. The same key with other numbers fails with `idempotency_conflict`.
 - `reject --reason "..."` — an explicit act. The motive stays in the graph.
 - `spend --tokens N` — a side ledger. It does not enter the hash, it is not a metric, and it does not lock `record`. Zero tokens is refused.

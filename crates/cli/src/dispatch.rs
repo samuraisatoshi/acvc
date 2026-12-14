@@ -9,6 +9,7 @@ use acvc_domain::{
 };
 
 use crate::args::{CampaignCommand, Cli, Command, Format, Ids};
+use crate::effects;
 use crate::init_at;
 use crate::locate::{from_repo, from_workspace};
 use crate::present::{self, emit};
@@ -119,8 +120,9 @@ pub fn dispatch(cli: Cli) -> Result<()> {
                 agent,
                 parents: resolve_all(&app, &parents)?,
             })?;
-            let (value, text) = present::record(&report);
-            emit(format, value, text);
+            let mut reply = present::record(&report);
+            effects::after_record(&app, &mut reply, &report)?;
+            emit(format, reply.0, reply.1);
         }
         Command::Score {
             variant,
@@ -129,18 +131,22 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         } => {
             let key = IdemKey::parse(&key)?;
             let (app, id) = here(repo, variant)?;
+            let before = app.standing(&id)?;
             let report = app.score(&id, &key, &parse_scores(&metrics)?)?;
-            let (value, text) = present::score(&report);
-            emit(format, value, text);
+            let mut reply = present::score(&report);
+            effects::after_score(&app, &mut reply, &id, &before, &app.standing(&id)?)?;
+            emit(format, reply.0, reply.1);
         }
         Command::Reject { variant, reason } => {
             let (app, id) = here(repo, variant)?;
             app.reject(&id, &reason)?;
-            emit(
-                format,
+            let mut reply = (
                 serde_json::json!({ "variant": id.to_hex(), "rejected": true }),
                 format!("rejected {}", id.to_hex()),
             );
+            let after = app.standing(&id)?;
+            effects::extend(&app, &mut reply, after.status, None, after.next(&id).as_ref())?;
+            emit(format, reply.0, reply.1);
         }
         Command::Compare { left, right } => {
             let app = from_repo(repo)?;

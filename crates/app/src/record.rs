@@ -101,6 +101,7 @@ impl App {
         self.persist_workspace(&request.workspace, &marker.campaign, id, &files)?;
         Ok(RecordReport {
             variant: id,
+            campaign: marker.campaign,
             tree,
             hashed,
             reused,
