@@ -194,10 +194,12 @@ Call that id `<simpson>`. Edit again and record a series expansion. Call it `<se
 Score each attempt with both metrics. These numbers are the story, not a real run:
 
 ```bash
-acvc --format text score --variant <trapezoid> --metric residual=1.4e-3 --metric evaluations=400
-acvc --format text score --variant <simpson> --metric residual=2.1e-8 --metric evaluations=80
-acvc --format text score --variant <series> --metric residual=4.0e-10 --metric evaluations=360
+acvc --format text score --key trapezoid-1 --variant <trapezoid> --metric residual=1.4e-3 --metric evaluations=400
+acvc --format text score --key simpson-1 --variant <simpson> --metric residual=2.1e-8 --metric evaluations=80
+acvc --format text score --key series-1 --variant <series> --metric residual=4.0e-10 --metric evaluations=360
 ```
+
+Every `score` carries a `--key` of your choosing (1 to 128 characters from `A-Za-z0-9._:-`). One key stands for one attempt: if a call times out, send it again with the same key and the same numbers. The answer says `duplicate: true` and nothing new is written. The same key with other numbers fails with `idempotency_conflict`.
 
 Simpson beats the trapezoid rule on both numbers, so the trapezoid attempt drops off the list of what still competes. Simpson and the series both stay: Simpson uses fewer evaluations, the series has the smaller error. Neither one wins on both numbers.
 
@@ -280,9 +282,9 @@ acvc --format text record \
 Call the three ids `<homography>`, `<mesh>`, and `<blend>`.
 
 ```bash
-acvc --format text score --variant <homography> --metric seam=0.42 --metric runtime_ms=80 --metric coverage=0.71
-acvc --format text score --variant <mesh> --metric seam=0.18 --metric runtime_ms=640 --metric coverage=0.93
-acvc --format text score --variant <blend> --metric seam=0.07 --metric runtime_ms=710 --metric coverage=0.93
+acvc --format text score --key homography-1 --variant <homography> --metric seam=0.42 --metric runtime_ms=80 --metric coverage=0.71
+acvc --format text score --key mesh-1 --variant <mesh> --metric seam=0.18 --metric runtime_ms=640 --metric coverage=0.93
+acvc --format text score --key blend-1 --variant <blend> --metric seam=0.07 --metric runtime_ms=710 --metric coverage=0.93
 ```
 
 All three can stay on the list of what still competes. Homography is the fastest and the least accurate. The mesh covers more and costs time. The blend has the cleanest seam, the same coverage as the mesh, and a higher runtime, so it does not erase the mesh: the mesh is still faster. Read that before you pick which files go to Git.
@@ -361,8 +363,8 @@ acvc --format text record \
 Score both stores. Neither number set dominates the other: PostgreSQL loses no writes and costs more; the document store is faster and cheaper and loses writes.
 
 ```bash
-acvc --format text score --variant <postgres> --metric p95_ms=48 --metric lost_writes=0 --metric monthly_usd=220
-acvc --format text score --variant <document> --metric p95_ms=19 --metric lost_writes=3 --metric monthly_usd=90
+acvc --format text score --key postgres-1 --variant <postgres> --metric p95_ms=48 --metric lost_writes=0 --metric monthly_usd=220
+acvc --format text score --key document-1 --variant <document> --metric p95_ms=19 --metric lost_writes=3 --metric monthly_usd=90
 acvc --format text frontier --campaign orders
 acvc --format text compare <postgres> <document>
 ```

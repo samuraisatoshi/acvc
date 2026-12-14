@@ -26,6 +26,9 @@ export interface Recorded {
 export interface Scored {
   trial: string;
   variant: string;
+  duplicate: boolean;
+  created_at: number;
+  metrics: Record<string, number>;
 }
 
 export interface FrontierVariant {

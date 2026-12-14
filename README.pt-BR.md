@@ -194,10 +194,12 @@ Chame esse id de `<simpson>`. Edite de novo e grave uma expansão em série. Cha
 Pontue cada tentativa com as duas métricas. Estes números contam a história; não são uma execução real:
 
 ```bash
-acvc --format text score --variant <trapezio> --metric residual=1.4e-3 --metric evaluations=400
-acvc --format text score --variant <simpson> --metric residual=2.1e-8 --metric evaluations=80
-acvc --format text score --variant <serie> --metric residual=4.0e-10 --metric evaluations=360
+acvc --format text score --key trapezio-1 --variant <trapezio> --metric residual=1.4e-3 --metric evaluations=400
+acvc --format text score --key simpson-1 --variant <simpson> --metric residual=2.1e-8 --metric evaluations=80
+acvc --format text score --key serie-1 --variant <serie> --metric residual=4.0e-10 --metric evaluations=360
 ```
+
+Todo `score` leva um `--key` à sua escolha (1 a 128 caracteres de `A-Za-z0-9._:-`). Uma chave representa uma tentativa: se uma chamada expirar, envie de novo com a mesma chave e os mesmos números. A resposta diz `duplicate: true` e nada novo é gravado. A mesma chave com outros números falha com `idempotency_conflict`.
 
 Simpson vence o trapézio nos dois números, então a tentativa do trapézio sai da lista do que ainda compete. Simpson e a série permanecem: Simpson usa menos avaliações, a série tem o erro menor. Nenhum dos dois vence nos dois números.
 
@@ -280,9 +282,9 @@ acvc --format text record \
 Chame os três ids de `<homografia>`, `<malha>` e `<mistura>`.
 
 ```bash
-acvc --format text score --variant <homografia> --metric seam=0.42 --metric runtime_ms=80 --metric coverage=0.71
-acvc --format text score --variant <malha> --metric seam=0.18 --metric runtime_ms=640 --metric coverage=0.93
-acvc --format text score --variant <mistura> --metric seam=0.07 --metric runtime_ms=710 --metric coverage=0.93
+acvc --format text score --key homografia-1 --variant <homografia> --metric seam=0.42 --metric runtime_ms=80 --metric coverage=0.71
+acvc --format text score --key malha-1 --variant <malha> --metric seam=0.18 --metric runtime_ms=640 --metric coverage=0.93
+acvc --format text score --key mistura-1 --variant <mistura> --metric seam=0.07 --metric runtime_ms=710 --metric coverage=0.93
 ```
 
 As três podem continuar na lista do que ainda compete. A homografia é a mais rápida e a menos precisa. A malha cobre mais e custa tempo. A mistura tem a emenda mais limpa, a mesma cobertura da malha e um tempo maior, então ela não apaga a malha: a malha continua mais rápida. Leia isso antes de escolher quais arquivos vão para o Git.
@@ -361,8 +363,8 @@ acvc --format text record \
 Pontue os dois armazenamentos. Nenhum conjunto de números domina o outro: o PostgreSQL não perde escritas e custa mais; o banco de documentos é mais rápido, mais barato e perde escritas.
 
 ```bash
-acvc --format text score --variant <postgres> --metric p95_ms=48 --metric lost_writes=0 --metric monthly_usd=220
-acvc --format text score --variant <documento> --metric p95_ms=19 --metric lost_writes=3 --metric monthly_usd=90
+acvc --format text score --key postgres-1 --variant <postgres> --metric p95_ms=48 --metric lost_writes=0 --metric monthly_usd=220
+acvc --format text score --key documento-1 --variant <documento> --metric p95_ms=19 --metric lost_writes=3 --metric monthly_usd=90
 acvc --format text frontier --campaign orders
 acvc --format text compare <postgres> <documento>
 ```

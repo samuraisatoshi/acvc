@@ -16,7 +16,7 @@ The seed JSON brings the variant, the tree, how many files entered, and which we
 
 ```text
 acvc record --repo . --workspace ./hypothesis --parent PREFIX --premise "the index is a tree" --assumption "the keys are sorted" --intent "a shorter search" --agent researcher --edge mutate
-acvc score --repo . --variant PREFIX --metric tests_passed=16 --metric latency_ms=4
+acvc score --repo . --key first-run --variant PREFIX --metric tests_passed=16 --metric latency_ms=4
 ```
 
 ## See what still competes
@@ -34,12 +34,12 @@ A `why` of a beaten hypothesis, without `reject`, names who won, the metric, and
 ## Two measurements of the same hypothesis
 
 ```text
-acvc score --repo . --variant PREFIX --metric tests_passed=10 --metric latency_ms=10
-acvc score --repo . --variant PREFIX --metric tests_passed=1 --metric latency_ms=1
-acvc score --repo . --variant PREFIX --metric tests_passed=0 --metric latency_ms=20
+acvc score --repo . --key try-1 --variant PREFIX --metric tests_passed=10 --metric latency_ms=10
+acvc score --repo . --key try-2 --variant PREFIX --metric tests_passed=1 --metric latency_ms=1
+acvc score --repo . --key try-3 --variant PREFIX --metric tests_passed=0 --metric latency_ms=20
 ```
 
-The first two are incomparable and stay on the frontier. The third is worse on both metrics, leaves the frontier, and remains in `why`.
+The first two are incomparable and stay on the frontier. The third is worse on both metrics, leaves the frontier, and remains in `why`. Each measurement has its own key. Repeating one call with the same key and the same numbers records nothing new.
 
 ## Close on purpose
 

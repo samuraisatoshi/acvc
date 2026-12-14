@@ -173,7 +173,7 @@
   "when_recall": "Trouver une prémisse par le texte. Renvoie le statut et le parent.",
   "when_seed": "La première hypothèse d'une campagne. Semez le dossier de l'hypothèse : le parcours ne lit pas le .gitignore et saute .git, .acvc, target, node_modules, .build et DerivedData. Un .acvcignore dans le dossier retire les mêmes chemins dans chaque clone ; sans lui, la liste fixe s'applique. Le seed dit combien de fichiers sont entrés et lesquels pesaient le plus. Le store reste dans --repo. Le dossier garde .acvc-workspace et .acvc-index, tous deux dans le .gitignore.",
   "when_record": "Le dossier a changé. La nouvelle hypothèse pointe vers le parent.",
-  "when_score": "Il y a un nombre pour la métrique de la campagne. Un essai pire ne remplace pas un meilleur.",
+  "when_score": "Il y a un nombre pour la métrique de la campagne. Un essai pire ne remplace pas un meilleur. Chaque tentative a besoin de sa propre clé ; réessayer avec la même clé ne duplique pas.",
   "when_reject": "L'hypothèse est morte et le motif reste dans le graphe.",
   "when_spend": "La session sait combien de jetons elle a consommés.",
   "when_compare": "Deux hypothèses mesurées, pour voir laquelle reste et quels fichiers ont changé.",

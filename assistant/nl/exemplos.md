@@ -16,7 +16,7 @@ De JSON van seed brengt de variant, de boom, hoeveel bestanden binnenkwamen en w
 
 ```text
 acvc record --repo . --workspace ./hypothese --parent PREFIX --premise "de index is een boom" --assumption "de sleutels zijn gesorteerd" --intent "een kortere zoekactie" --agent researcher --edge mutate
-acvc score --repo . --variant PREFIX --metric tests_passed=16 --metric latency_ms=4
+acvc score --repo . --key first-run --variant PREFIX --metric tests_passed=16 --metric latency_ms=4
 ```
 
 ## Zien wat nog meedingt
@@ -34,12 +34,12 @@ Een `why` van een voorbijgestreefde hypothese, zonder `reject`, noemt wie won, d
 ## Twee metingen van dezelfde hypothese
 
 ```text
-acvc score --repo . --variant PREFIX --metric tests_passed=10 --metric latency_ms=10
-acvc score --repo . --variant PREFIX --metric tests_passed=1 --metric latency_ms=1
-acvc score --repo . --variant PREFIX --metric tests_passed=0 --metric latency_ms=20
+acvc score --repo . --key try-1 --variant PREFIX --metric tests_passed=10 --metric latency_ms=10
+acvc score --repo . --key try-2 --variant PREFIX --metric tests_passed=1 --metric latency_ms=1
+acvc score --repo . --key try-3 --variant PREFIX --metric tests_passed=0 --metric latency_ms=20
 ```
 
-De eerste twee zijn onvergelijkbaar en blijven op de grens. De derde is slechter op beide maten, verlaat de grens en blijft in `why`.
+De eerste twee zijn onvergelijkbaar en blijven op de grens. De derde is slechter op beide maten, verlaat de grens en blijft in `why`. Elke meting heeft een eigen sleutel. Een aanroep herhalen met dezelfde sleutel en dezelfde getallen registreert niets nieuws.
 
 ## Bewust afsluiten
 

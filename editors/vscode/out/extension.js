@@ -109,8 +109,8 @@ var Acvc = class {
     if (input.edge) args.push("--edge", input.edge);
     return this.call(args);
   }
-  score(variant, metrics) {
-    return this.call(["score", "--variant", variant, ...flag("--metric", metrics)]);
+  score(variant, key, metrics) {
+    return this.call(["score", "--key", key, "--variant", variant, ...flag("--metric", metrics)]);
   }
   frontier(campaign) {
     return this.call(["frontier", "--campaign", campaign]);
@@ -313,7 +313,7 @@ var el_default = {
   when_recall: "\u0392\u03C1\u03B5\u03AF\u03C4\u03B5 \u03BC\u03B9\u03B1 \u03C0\u03C1\u03BF\u03CB\u03C0\u03CC\u03B8\u03B5\u03C3\u03B7 \u03B1\u03C0\u03CC \u03C4\u03BF \u03BA\u03B5\u03AF\u03BC\u03B5\u03BD\u03BF. \u0395\u03C0\u03B9\u03C3\u03C4\u03C1\u03AD\u03C6\u03B5\u03B9 \u03C4\u03B7\u03BD \u03BA\u03B1\u03C4\u03AC\u03C3\u03C4\u03B1\u03C3\u03B7 \u03BA\u03B1\u03B9 \u03C4\u03BF\u03BD \u03B3\u03BF\u03BD\u03AD\u03B1.",
   when_seed: "\u0397 \u03C0\u03C1\u03CE\u03C4\u03B7 \u03C5\u03C0\u03CC\u03B8\u03B5\u03C3\u03B7 \u03BC\u03B9\u03B1\u03C2 \u03B5\u03BA\u03C3\u03C4\u03C1\u03B1\u03C4\u03B5\u03AF\u03B1\u03C2. \u03A3\u03C0\u03B5\u03AF\u03C1\u03B5\u03C4\u03B5 \u03C4\u03BF\u03BD \u03C6\u03AC\u03BA\u03B5\u03BB\u03BF \u03C4\u03B7\u03C2 \u03C5\u03C0\u03CC\u03B8\u03B5\u03C3\u03B7\u03C2: \u03B7 \u03C3\u03AC\u03C1\u03C9\u03C3\u03B7 \u03B4\u03B5\u03BD \u03B4\u03B9\u03B1\u03B2\u03AC\u03B6\u03B5\u03B9 \u03C4\u03BF .gitignore \u03BA\u03B1\u03B9 \u03C0\u03B1\u03C1\u03B1\u03BB\u03B5\u03AF\u03C0\u03B5\u03B9 .git, .acvc, target, node_modules, .build \u03BA\u03B1\u03B9 DerivedData. \u0388\u03BD\u03B1 .acvcignore \u03C3\u03C4\u03BF\u03BD \u03C6\u03AC\u03BA\u03B5\u03BB\u03BF \u03B1\u03C6\u03B1\u03B9\u03C1\u03B5\u03AF \u03C4\u03B9\u03C2 \u03AF\u03B4\u03B9\u03B5\u03C2 \u03B4\u03B9\u03B1\u03B4\u03C1\u03BF\u03BC\u03AD\u03C2 \u03C3\u03B5 \u03BA\u03AC\u03B8\u03B5 \u03BA\u03BB\u03CE\u03BD\u03BF\xB7 \u03C7\u03C9\u03C1\u03AF\u03C2 \u03B1\u03C5\u03C4\u03CC \u03B9\u03C3\u03C7\u03CD\u03B5\u03B9 \u03B7 \u03C3\u03C4\u03B1\u03B8\u03B5\u03C1\u03AE \u03BB\u03AF\u03C3\u03C4\u03B1. \u03A4\u03BF seed \u03BB\u03AD\u03B5\u03B9 \u03C0\u03CC\u03C3\u03B1 \u03B1\u03C1\u03C7\u03B5\u03AF\u03B1 \u03BC\u03C0\u03AE\u03BA\u03B1\u03BD \u03BA\u03B1\u03B9 \u03C0\u03BF\u03B9\u03B1 \u03B6\u03CD\u03B3\u03B9\u03B6\u03B1\u03BD \u03C0\u03B5\u03C1\u03B9\u03C3\u03C3\u03CC\u03C4\u03B5\u03C1\u03BF. \u03A4\u03BF store \u03BC\u03AD\u03BD\u03B5\u03B9 \u03C3\u03C4\u03BF --repo. \u039F \u03C6\u03AC\u03BA\u03B5\u03BB\u03BF\u03C2 \u03BA\u03C1\u03B1\u03C4\u03AC .acvc-workspace \u03BA\u03B1\u03B9 .acvc-index, \u03BA\u03B1\u03B9 \u03C4\u03B1 \u03B4\u03CD\u03BF \u03C3\u03C4\u03BF .gitignore.",
   when_record: "\u039F \u03C6\u03AC\u03BA\u03B5\u03BB\u03BF\u03C2 \u03AC\u03BB\u03BB\u03B1\u03BE\u03B5. \u0397 \u03BD\u03AD\u03B1 \u03C5\u03C0\u03CC\u03B8\u03B5\u03C3\u03B7 \u03B4\u03B5\u03AF\u03C7\u03BD\u03B5\u03B9 \u03C4\u03BF\u03BD \u03B3\u03BF\u03BD\u03AD\u03B1.",
-  when_score: "\u03A5\u03C0\u03AC\u03C1\u03C7\u03B5\u03B9 \u03B1\u03C1\u03B9\u03B8\u03BC\u03CC\u03C2 \u03B3\u03B9\u03B1 \u03C4\u03BF \u03BC\u03AD\u03C4\u03C1\u03BF \u03C4\u03B7\u03C2 \u03B5\u03BA\u03C3\u03C4\u03C1\u03B1\u03C4\u03B5\u03AF\u03B1\u03C2. \u039C\u03B9\u03B1 \u03C7\u03B5\u03B9\u03C1\u03CC\u03C4\u03B5\u03C1\u03B7 \u03B4\u03BF\u03BA\u03B9\u03BC\u03AE \u03B4\u03B5\u03BD \u03B1\u03BD\u03C4\u03B9\u03BA\u03B1\u03B8\u03B9\u03C3\u03C4\u03AC \u03BC\u03B9\u03B1 \u03BA\u03B1\u03BB\u03CD\u03C4\u03B5\u03C1\u03B7.",
+  when_score: "\u03A5\u03C0\u03AC\u03C1\u03C7\u03B5\u03B9 \u03B1\u03C1\u03B9\u03B8\u03BC\u03CC\u03C2 \u03B3\u03B9\u03B1 \u03C4\u03BF \u03BC\u03AD\u03C4\u03C1\u03BF \u03C4\u03B7\u03C2 \u03B5\u03BA\u03C3\u03C4\u03C1\u03B1\u03C4\u03B5\u03AF\u03B1\u03C2. \u039C\u03B9\u03B1 \u03C7\u03B5\u03B9\u03C1\u03CC\u03C4\u03B5\u03C1\u03B7 \u03B4\u03BF\u03BA\u03B9\u03BC\u03AE \u03B4\u03B5\u03BD \u03B1\u03BD\u03C4\u03B9\u03BA\u03B1\u03B8\u03B9\u03C3\u03C4\u03AC \u03BC\u03B9\u03B1 \u03BA\u03B1\u03BB\u03CD\u03C4\u03B5\u03C1\u03B7. \u039A\u03AC\u03B8\u03B5 \u03C0\u03C1\u03BF\u03C3\u03C0\u03AC\u03B8\u03B5\u03B9\u03B1 \u03C7\u03C1\u03B5\u03B9\u03AC\u03B6\u03B5\u03C4\u03B1\u03B9 \u03B4\u03B9\u03BA\u03CC \u03C4\u03B7\u03C2 \u03BA\u03BB\u03B5\u03B9\u03B4\u03AF\xB7 \u03B7 \u03B5\u03C0\u03B1\u03BD\u03AC\u03BB\u03B7\u03C8\u03B7 \u03BC\u03B5 \u03C4\u03BF \u03AF\u03B4\u03B9\u03BF \u03BA\u03BB\u03B5\u03B9\u03B4\u03AF \u03B4\u03B5\u03BD \u03B4\u03B7\u03BC\u03B9\u03BF\u03C5\u03C1\u03B3\u03B5\u03AF \u03B4\u03B9\u03C0\u03BB\u03CC\u03C4\u03C5\u03C0\u03BF.",
   when_reject: "\u0397 \u03C5\u03C0\u03CC\u03B8\u03B5\u03C3\u03B7 \u03C0\u03AD\u03B8\u03B1\u03BD\u03B5 \u03BA\u03B1\u03B9 \u03C4\u03BF \u03BA\u03AF\u03BD\u03B7\u03C4\u03C1\u03BF \u03BC\u03AD\u03BD\u03B5\u03B9 \u03C3\u03C4\u03BF \u03B3\u03C1\u03AC\u03C6\u03B7\u03BC\u03B1.",
   when_spend: "\u0397 \u03C3\u03C5\u03BD\u03B5\u03B4\u03C1\u03AF\u03B1 \u03BE\u03AD\u03C1\u03B5\u03B9 \u03C0\u03CC\u03C3\u03B1 tokens \u03BA\u03B1\u03C4\u03B1\u03BD\u03AC\u03BB\u03C9\u03C3\u03B5.",
   when_compare: "\u0394\u03CD\u03BF \u03BC\u03B5\u03C4\u03C1\u03B7\u03BC\u03AD\u03BD\u03B5\u03C2 \u03C5\u03C0\u03BF\u03B8\u03AD\u03C3\u03B5\u03B9\u03C2, \u03B3\u03B9\u03B1 \u03BD\u03B1 \u03B4\u03B5\u03AF\u03C4\u03B5 \u03C0\u03BF\u03B9\u03B1 \u03BC\u03AD\u03BD\u03B5\u03B9 \u03BA\u03B1\u03B9 \u03C0\u03BF\u03B9\u03B1 \u03B1\u03C1\u03C7\u03B5\u03AF\u03B1 \u03AC\u03BB\u03BB\u03B1\u03BE\u03B1\u03BD.",
@@ -512,7 +512,7 @@ var en_US_default = {
   when_recall: "Find a premise by text. Returns the status and the parent.",
   when_seed: "The first hypothesis of a campaign. Seed the hypothesis folder: the scan does not read .gitignore and skips .git, .acvc, target, node_modules, .build, and DerivedData. A .acvcignore in the folder drops the same paths in every clone; without it, the fixed list applies. The seed says how many files entered and which weighed more. The store stays in --repo. The folder keeps .acvc-workspace and .acvc-index, both in .gitignore.",
   when_record: "The folder changed. The new hypothesis points at the parent.",
-  when_score: "There is a number for the campaign metric. A worse trial does not replace a better one.",
+  when_score: "There is a number for the campaign metric. A worse trial does not replace a better one. Each attempt needs a key of its own; retrying with the same key never duplicates it.",
   when_reject: "The hypothesis died and the motive stays in the graph.",
   when_spend: "The session knows how many tokens it consumed.",
   when_compare: "Two measured hypotheses, to see which stays and which files changed.",
@@ -532,7 +532,13 @@ var en_US_default = {
   after_named: "What came after: {names}",
   assistant_pack: "The contract for another agent comes from `acvc assistant`, in this computer's language. An agent with the ASB MCP submits the documents array to rag.index and later searches with rag.search.",
   assistant_index: "If this session has the ASB MCP, submit the documents array to rag.index once. Later search uses rag.search.",
-  when_assistant: "Returns the operational contract in this computer's language, ready for rag.index."
+  when_assistant: "Returns the operational contract in this computer's language, ready for rag.index.",
+  map_screen: "Map",
+  map_needs_score: "The map appears after a complete score.",
+  tui_counts: "hypotheses {total} \xB7 frontier {frontier} \xB7 rejected {rejected}",
+  tui_keys: "1-6 box \xB7 \u2191\u2193 move \xB7 Enter open \xB7 d compare \xB7 / search \xB7 a axes \xB7 PgUp/PgDn scroll \xB7 ? help \xB7 q quit",
+  tui_help_title: "Keys",
+  map_selected: "selected"
 };
 
 // ../../locales/es.json
@@ -711,7 +717,7 @@ var es_default = {
   when_recall: "Encontrar una premisa por el texto. Devuelve el estado y el padre.",
   when_seed: "La primera hip\xF3tesis de una campa\xF1a. Siembre la carpeta de la hip\xF3tesis: el recorrido no lee el .gitignore y salta .git, .acvc, target, node_modules, .build y DerivedData. Un .acvcignore en la carpeta quita caminos iguales en todo clon; sin \xE9l, vale la lista fija. El seed dice cu\xE1ntos archivos entraron y cu\xE1les pesaron m\xE1s. El store queda en --repo. En la carpeta quedan .acvc-workspace y .acvc-index, ambos en el .gitignore.",
   when_record: "La carpeta cambi\xF3. La nueva hip\xF3tesis apunta al padre.",
-  when_score: "Hay un n\xFAmero de la m\xE9trica de la campa\xF1a. Un ensayo peor no sustituye a uno mejor.",
+  when_score: "Hay un n\xFAmero de la m\xE9trica de la campa\xF1a. Un ensayo peor no sustituye a uno mejor. Cada intento necesita una clave propia; repetir con la misma clave no duplica.",
   when_reject: "La hip\xF3tesis muri\xF3 y el motivo queda en el grafo.",
   when_spend: "La sesi\xF3n sabe cu\xE1ntos tokens consumi\xF3.",
   when_compare: "Dos hip\xF3tesis medidas, para ver cu\xE1l se queda y qu\xE9 archivos cambiaron.",
@@ -910,7 +916,7 @@ var fr_default = {
   when_recall: "Trouver une pr\xE9misse par le texte. Renvoie le statut et le parent.",
   when_seed: "La premi\xE8re hypoth\xE8se d'une campagne. Semez le dossier de l'hypoth\xE8se : le parcours ne lit pas le .gitignore et saute .git, .acvc, target, node_modules, .build et DerivedData. Un .acvcignore dans le dossier retire les m\xEAmes chemins dans chaque clone ; sans lui, la liste fixe s'applique. Le seed dit combien de fichiers sont entr\xE9s et lesquels pesaient le plus. Le store reste dans --repo. Le dossier garde .acvc-workspace et .acvc-index, tous deux dans le .gitignore.",
   when_record: "Le dossier a chang\xE9. La nouvelle hypoth\xE8se pointe vers le parent.",
-  when_score: "Il y a un nombre pour la m\xE9trique de la campagne. Un essai pire ne remplace pas un meilleur.",
+  when_score: "Il y a un nombre pour la m\xE9trique de la campagne. Un essai pire ne remplace pas un meilleur. Chaque tentative a besoin de sa propre cl\xE9 ; r\xE9essayer avec la m\xEAme cl\xE9 ne duplique pas.",
   when_reject: "L'hypoth\xE8se est morte et le motif reste dans le graphe.",
   when_spend: "La session sait combien de jetons elle a consomm\xE9s.",
   when_compare: "Deux hypoth\xE8ses mesur\xE9es, pour voir laquelle reste et quels fichiers ont chang\xE9.",
@@ -1109,7 +1115,7 @@ var nl_default = {
   when_recall: "Een premisse vinden via tekst. Geeft de status en de ouder terug.",
   when_seed: "De eerste hypothese van een campagne. Zaai de map van de hypothese: de scan leest .gitignore niet en slaat .git, .acvc, target, node_modules, .build en DerivedData over. Een .acvcignore in de map laat dezelfde paden weg in elke kloon; zonder geldt de vaste lijst. De seed zegt hoeveel bestanden binnenkwamen en welke zwaarder wogen. De store blijft in --repo. De map houdt .acvc-workspace en .acvc-index, beide in .gitignore.",
   when_record: "De map veranderde. De nieuwe hypothese wijst naar de ouder.",
-  when_score: "Er is een getal voor de maat van de campagne. Een slechtere proef vervangt geen betere.",
+  when_score: "Er is een getal voor de maat van de campagne. Een slechtere proef vervangt geen betere. Elke poging heeft een eigen sleutel nodig; opnieuw proberen met dezelfde sleutel dupliceert niet.",
   when_reject: "De hypothese is gestorven en het motief blijft in de graaf.",
   when_spend: "De sessie weet hoeveel tokens ze verbruikte.",
   when_compare: "Twee gemeten hypothesen, om te zien welke blijft en welke bestanden veranderden.",
@@ -1308,7 +1314,7 @@ var pl_default = {
   when_recall: "Znale\u017A\u0107 przes\u0142ank\u0119 po tek\u015Bcie. Zwraca status i rodzica.",
   when_seed: "Pierwsza hipoteza kampanii. Zasiej folder hipotezy: skan nie czyta .gitignore i pomija .git, .acvc, target, node_modules, .build i DerivedData. .acvcignore w folderze usuwa te same \u015Bcie\u017Cki w ka\u017Cdym klonie; bez niego obowi\u0105zuje sta\u0142a lista. Seed m\xF3wi, ile plik\xF3w wesz\u0142o i kt\xF3re wa\u017Cy\u0142y wi\u0119cej. Magazyn zostaje w --repo. Folder trzyma .acvc-workspace i .acvc-index, oba w .gitignore.",
   when_record: "Folder si\u0119 zmieni\u0142. Nowa hipoteza wskazuje rodzica.",
-  when_score: "Jest liczba miary kampanii. Gorsza pr\xF3ba nie zast\u0119puje lepszej.",
+  when_score: "Jest liczba miary kampanii. Gorsza pr\xF3ba nie zast\u0119puje lepszej. Ka\u017Cda pr\xF3ba potrzebuje w\u0142asnego klucza; ponowienie z tym samym kluczem niczego nie dubluje.",
   when_reject: "Hipoteza umar\u0142a, a motyw zostaje w grafie.",
   when_spend: "Sesja wie, ile token\xF3w zu\u017Cy\u0142a.",
   when_compare: "Dwie zmierzone hipotezy, aby zobaczy\u0107, kt\xF3ra zostaje i kt\xF3re pliki si\u0119 zmieni\u0142y.",
@@ -1507,7 +1513,7 @@ var pt_BR_default = {
   when_recall: "Achar uma premissa pelo texto. Devolve o status e o pai.",
   when_seed: "A primeira hip\xF3tese de uma campanha. Semeie a pasta da hip\xF3tese: a varredura n\xE3o l\xEA o .gitignore e pula .git, .acvc, target, node_modules, .build e DerivedData. Um .acvcignore na pasta tira caminhos iguais em todo clone; sem ele, vale a lista fixa. O seed diz quantos arquivos entraram e quais pesaram mais. O store fica em --repo. Na pasta ficam .acvc-workspace e .acvc-index, os dois no .gitignore.",
   when_record: "A pasta mudou. A nova hip\xF3tese aponta para o pai.",
-  when_score: "H\xE1 um n\xFAmero da m\xE9trica da campanha. Um ensaio pior n\xE3o substitui um melhor.",
+  when_score: "H\xE1 um n\xFAmero da m\xE9trica da campanha. Um ensaio pior n\xE3o substitui um melhor. Cada tentativa precisa de uma chave pr\xF3pria; repetir com a mesma chave n\xE3o duplica.",
   when_reject: "A hip\xF3tese morreu e o motivo fica no grafo.",
   when_spend: "A sess\xE3o sabe quantos tokens consumiu.",
   when_compare: "Duas hip\xF3teses medidas, para ver quem fica e quais arquivos mudaram.",
@@ -1527,7 +1533,13 @@ var pt_BR_default = {
   after_named: "O que veio depois: {names}",
   assistant_pack: "O contrato para outro agente sai de `acvc assistant`, no idioma deste computador. Quem tem o MCP do ASB envia o array documents para rag.index e depois busca com rag.search.",
   assistant_index: "Se esta sess\xE3o tem o MCP do ASB, envie o array documents para rag.index uma vez. A busca seguinte usa rag.search.",
-  when_assistant: "Devolve o contrato operacional no idioma deste computador, pronto para rag.index."
+  when_assistant: "Devolve o contrato operacional no idioma deste computador, pronto para rag.index.",
+  map_screen: "Mapa",
+  map_needs_score: "O mapa aparece depois de uma medi\xE7\xE3o completa.",
+  tui_counts: "hip\xF3teses {total} \xB7 fronteira {frontier} \xB7 rejeitadas {rejected}",
+  tui_keys: "1-6 caixa \xB7 \u2191\u2193 move \xB7 Enter abre \xB7 d compara \xB7 / busca \xB7 a eixos \xB7 PgUp/PgDn rola \xB7 ? ajuda \xB7 q sai",
+  tui_help_title: "Teclas",
+  map_selected: "selecionada"
 };
 
 // ../../locales/ru.json
@@ -1706,7 +1718,7 @@ var ru_default = {
   when_recall: "\u041D\u0430\u0439\u0442\u0438 \u043F\u043E\u0441\u044B\u043B\u043A\u0443 \u043F\u043E \u0442\u0435\u043A\u0441\u0442\u0443. \u0412\u043E\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u0441\u0442\u0430\u0442\u0443\u0441 \u0438 \u0440\u043E\u0434\u0438\u0442\u0435\u043B\u044F.",
   when_seed: "\u041F\u0435\u0440\u0432\u0430\u044F \u0433\u0438\u043F\u043E\u0442\u0435\u0437\u0430 \u043A\u0430\u043C\u043F\u0430\u043D\u0438\u0438. \u041F\u043E\u0441\u0435\u0439\u0442\u0435 \u043F\u0430\u043F\u043A\u0443 \u0433\u0438\u043F\u043E\u0442\u0435\u0437\u044B: \u043E\u0431\u0445\u043E\u0434 \u043D\u0435 \u0447\u0438\u0442\u0430\u0435\u0442 .gitignore \u0438 \u043F\u0440\u043E\u043F\u0443\u0441\u043A\u0430\u0435\u0442 .git, .acvc, target, node_modules, .build \u0438 DerivedData. .acvcignore \u0432 \u043F\u0430\u043F\u043A\u0435 \u0443\u0431\u0438\u0440\u0430\u0435\u0442 \u0442\u0435 \u0436\u0435 \u043F\u0443\u0442\u0438 \u0432 \u043A\u0430\u0436\u0434\u043E\u043C \u043A\u043B\u043E\u043D\u0435; \u0431\u0435\u0437 \u043D\u0435\u0433\u043E \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0444\u0438\u043A\u0441\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A. seed \u0433\u043E\u0432\u043E\u0440\u0438\u0442, \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0444\u0430\u0439\u043B\u043E\u0432 \u0432\u043E\u0448\u043B\u043E \u0438 \u043A\u0430\u043A\u0438\u0435 \u0432\u0435\u0441\u0438\u043B\u0438 \u0431\u043E\u043B\u044C\u0448\u0435. \u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0432 --repo. \u0412 \u043F\u0430\u043F\u043A\u0435 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F .acvc-workspace \u0438 .acvc-index, \u043E\u0431\u0430 \u0432 .gitignore.",
   when_record: "\u041F\u0430\u043F\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0430\u0441\u044C. \u041D\u043E\u0432\u0430\u044F \u0433\u0438\u043F\u043E\u0442\u0435\u0437\u0430 \u0443\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u043D\u0430 \u0440\u043E\u0434\u0438\u0442\u0435\u043B\u044F.",
-  when_score: "\u0415\u0441\u0442\u044C \u0447\u0438\u0441\u043B\u043E \u043C\u0435\u0440\u044B \u043A\u0430\u043C\u043F\u0430\u043D\u0438\u0438. \u0425\u0443\u0434\u0448\u0430\u044F \u043F\u0440\u043E\u0431\u0430 \u043D\u0435 \u0437\u0430\u043C\u0435\u043D\u044F\u0435\u0442 \u043B\u0443\u0447\u0448\u0443\u044E.",
+  when_score: "\u0415\u0441\u0442\u044C \u0447\u0438\u0441\u043B\u043E \u043C\u0435\u0440\u044B \u043A\u0430\u043C\u043F\u0430\u043D\u0438\u0438. \u0425\u0443\u0434\u0448\u0430\u044F \u043F\u0440\u043E\u0431\u0430 \u043D\u0435 \u0437\u0430\u043C\u0435\u043D\u044F\u0435\u0442 \u043B\u0443\u0447\u0448\u0443\u044E. \u041A\u0430\u0436\u0434\u043E\u0439 \u043F\u043E\u043F\u044B\u0442\u043A\u0435 \u043D\u0443\u0436\u0435\u043D \u0441\u0432\u043E\u0439 \u043A\u043B\u044E\u0447; \u043F\u043E\u0432\u0442\u043E\u0440 \u0441 \u0442\u0435\u043C \u0436\u0435 \u043A\u043B\u044E\u0447\u043E\u043C \u043D\u0435 \u0441\u043E\u0437\u0434\u0430\u0451\u0442 \u0434\u0443\u0431\u043B\u0438\u043A\u0430\u0442.",
   when_reject: "\u0413\u0438\u043F\u043E\u0442\u0435\u0437\u0430 \u0443\u043C\u0435\u0440\u043B\u0430, \u0438 \u043C\u043E\u0442\u0438\u0432 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0432 \u0433\u0440\u0430\u0444\u0435.",
   when_spend: "\u0421\u0435\u0441\u0441\u0438\u044F \u0437\u043D\u0430\u0435\u0442, \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0442\u043E\u043A\u0435\u043D\u043E\u0432 \u043F\u043E\u0442\u0440\u0430\u0442\u0438\u043B\u0430.",
   when_compare: "\u0414\u0432\u0435 \u0438\u0437\u043C\u0435\u0440\u0435\u043D\u043D\u044B\u0435 \u0433\u0438\u043F\u043E\u0442\u0435\u0437\u044B, \u0447\u0442\u043E\u0431\u044B \u0443\u0432\u0438\u0434\u0435\u0442\u044C, \u043A\u0430\u043A\u0430\u044F \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0438 \u043A\u0430\u043A\u0438\u0435 \u0444\u0430\u0439\u043B\u044B \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C.",

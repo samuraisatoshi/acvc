@@ -173,7 +173,7 @@
   "when_recall": "Een premisse vinden via tekst. Geeft de status en de ouder terug.",
   "when_seed": "De eerste hypothese van een campagne. Zaai de map van de hypothese: de scan leest .gitignore niet en slaat .git, .acvc, target, node_modules, .build en DerivedData over. Een .acvcignore in de map laat dezelfde paden weg in elke kloon; zonder geldt de vaste lijst. De seed zegt hoeveel bestanden binnenkwamen en welke zwaarder wogen. De store blijft in --repo. De map houdt .acvc-workspace en .acvc-index, beide in .gitignore.",
   "when_record": "De map veranderde. De nieuwe hypothese wijst naar de ouder.",
-  "when_score": "Er is een getal voor de maat van de campagne. Een slechtere proef vervangt geen betere.",
+  "when_score": "Er is een getal voor de maat van de campagne. Een slechtere proef vervangt geen betere. Elke poging heeft een eigen sleutel nodig; opnieuw proberen met dezelfde sleutel dupliceert niet.",
   "when_reject": "De hypothese is gestorven en het motief blijft in de graaf.",
   "when_spend": "De sessie weet hoeveel tokens ze verbruikte.",
   "when_compare": "Twee gemeten hypothesen, om te zien welke blijft en welke bestanden veranderden.",
