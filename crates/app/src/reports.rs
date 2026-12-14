@@ -52,6 +52,9 @@ pub struct RecordReport {
 pub struct ScoreReport {
     pub trial: Hash,
     pub variant: Hash,
+    pub duplicate: bool,
+    pub created_at: i64,
+    pub metrics: std::collections::BTreeMap<String, f64>,
 }
 
 #[derive(Clone, Debug)]

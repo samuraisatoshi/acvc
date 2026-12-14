@@ -72,6 +72,8 @@ pub enum Command {
     Score {
         #[arg(long)]
         variant: Option<String>,
+        #[arg(long, required = true)]
+        key: String,
         #[arg(long = "metric", required = true)]
         metrics: Vec<String>,
     },

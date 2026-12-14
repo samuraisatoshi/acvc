@@ -5,7 +5,7 @@ use std::process::Command;
 
 use acvc_app::{RecordRequest, SeedRequest};
 use acvc_cli::{init_at, open_at};
-use acvc_domain::{Direction, EdgeKind, MetricSpec};
+use acvc_domain::{Direction, EdgeKind, IdemKey, MetricSpec};
 
 fn scratch(name: &str) -> PathBuf {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -58,11 +58,13 @@ fn context_reads_origin_branch_and_tokens() {
         .unwrap();
     app.score(
         &seeded.variant,
+        &IdemKey::parse("k1").unwrap(),
         &BTreeMap::from([("tests_passed".into(), 1.0)]),
     )
     .unwrap();
     app.score(
         &child.variant,
+        &IdemKey::parse("k2").unwrap(),
         &BTreeMap::from([("tests_passed".into(), 2.0)]),
     )
     .unwrap();
@@ -115,6 +117,7 @@ fn context_reads_origin_branch_and_tokens() {
     assert_eq!(err.message(), "campaign already has an origin");
     app.score(
         &child.variant,
+        &IdemKey::parse("k3").unwrap(),
         &BTreeMap::from([("tests_passed".into(), 1.0)]),
     )
     .unwrap();

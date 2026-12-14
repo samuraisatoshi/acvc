@@ -183,3 +183,26 @@ fn mcp_answers_bad_frames_and_keeps_serving() {
     let alive = client.request(10, "tools/list", json!({}));
     assert!(alive["result"]["tools"].is_array(), "{alive}");
 }
+
+#[test]
+fn mcp_score_declares_key_as_required_and_refuses_a_call_without_it() {
+    let mut client = Client::spawn();
+    let listed = client.request(1, "tools/list", json!({}));
+    let score = listed["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "score")
+        .unwrap();
+    let required = score["inputSchema"]["required"].as_array().unwrap();
+    assert!(required.contains(&json!("key")), "{required:?}");
+    assert!(score["inputSchema"]["properties"]["key"].is_object());
+
+    let refused = client.request(
+        2,
+        "tools/call",
+        json!({"name": "score", "arguments": {"variant": "ffffffffffff", "metrics": ["t=1"]}}),
+    );
+    assert_eq!(rpc_error(&refused), (-32602, "invalid_arguments"));
+    assert_eq!(refused["error"]["data"]["context"]["field"], "key");
+}

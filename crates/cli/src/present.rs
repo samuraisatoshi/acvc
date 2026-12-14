@@ -107,8 +107,23 @@ pub fn record(report: &RecordReport) -> (Value, String) {
 }
 
 pub fn score(report: &ScoreReport) -> (Value, String) {
-    let value = json!({ "trial": hex(&report.trial), "variant": hex(&report.variant) });
-    (value, format!("trial {}", hex(&report.trial)))
+    let value = json!({
+        "trial": hex(&report.trial),
+        "variant": hex(&report.variant),
+        "duplicate": report.duplicate,
+        "created_at": report.created_at,
+        "metrics": report.metrics,
+    });
+    let text = if report.duplicate {
+        format!(
+            "duplicate of trial {} stored at {}",
+            hex(&report.trial),
+            report.created_at
+        )
+    } else {
+        format!("trial {}", hex(&report.trial))
+    };
+    (value, text)
 }
 
 pub fn materialize(report: &MaterializeReport) -> (Value, String) {

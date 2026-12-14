@@ -170,6 +170,8 @@
       "score",
       "--repo",
       ".",
+      "--key",
+      "golden-1",
       "--variant",
       "d0bd3aea01be29ff2bca298ae12e0228d3da5740b267b7ce6315c59093a1955e",
       "--metric",
@@ -180,6 +182,12 @@
     "exit": 0,
     "stderr": null,
     "stdout": {
+      "created_at": 0,
+      "duplicate": false,
+      "metrics": {
+        "latency_ms": 10.0,
+        "tests_passed": 10.0
+      },
       "trial": "trial#0",
       "variant": "d0bd3aea01be29ff2bca298ae12e0228d3da5740b267b7ce6315c59093a1955e"
     }
@@ -189,6 +197,8 @@
       "score",
       "--repo",
       ".",
+      "--key",
+      "golden-2",
       "--variant",
       "bd1b1224dd1011324431365e540241c86a703f9034e2ff68e2dc80fa49227aba",
       "--metric",
@@ -199,6 +209,12 @@
     "exit": 0,
     "stderr": null,
     "stdout": {
+      "created_at": 0,
+      "duplicate": false,
+      "metrics": {
+        "latency_ms": 4.0,
+        "tests_passed": 16.0
+      },
       "trial": "trial#1",
       "variant": "bd1b1224dd1011324431365e540241c86a703f9034e2ff68e2dc80fa49227aba"
     }
@@ -208,6 +224,8 @@
       "score",
       "--repo",
       ".",
+      "--key",
+      "golden-3",
       "--variant",
       "989bb773220bdd3d8cf9883e4ae6dd423f105d6e54e8e130f198d3132417d2a7",
       "--metric",
@@ -218,6 +236,12 @@
     "exit": 0,
     "stderr": null,
     "stdout": {
+      "created_at": 0,
+      "duplicate": false,
+      "metrics": {
+        "latency_ms": 8.0,
+        "tests_passed": 20.0
+      },
       "trial": "trial#2",
       "variant": "989bb773220bdd3d8cf9883e4ae6dd423f105d6e54e8e130f198d3132417d2a7"
     }
@@ -644,6 +668,8 @@
       "score",
       "--repo",
       ".",
+      "--key",
+      "golden-4",
       "--variant",
       "ffffffffffff",
       "--metric",
@@ -682,6 +708,8 @@
       "score",
       "--repo",
       ".",
+      "--key",
+      "golden-5",
       "--variant",
       "bd1b1224dd1011324431365e540241c86a703f9034e2ff68e2dc80fa49227aba",
       "--metric",

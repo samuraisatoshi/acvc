@@ -11,6 +11,7 @@ struct Field {
 
 enum Kind {
     Optional,
+    Required,
     Repeated,
     Positional,
     OptionalPositional,
@@ -82,8 +83,13 @@ fn argv_of(tool: &Tool, input: &Map<String, Value>) -> Result<Vec<String>> {
         .collect();
     for field in tool.fields {
         match field.kind {
-            Kind::Optional | Kind::Positional | Kind::OptionalPositional => {
+            Kind::Optional | Kind::Required | Kind::Positional | Kind::OptionalPositional => {
                 let Some(value) = optional(input, field.name)? else {
+                    if matches!(field.kind, Kind::Required) {
+                        return Err(coded(&INVALID_ARGUMENTS, "missing required argument")
+                            .ctx("tool", tool.name)
+                            .ctx("field", field.name));
+                    }
                     continue;
                 };
                 if !field.flag.is_empty() {
@@ -134,7 +140,7 @@ fn schema(tool: &Tool) -> Value {
     for field in tool.fields {
         let (type_name, items) = match field.kind {
             Kind::Repeated => ("array", Some(json!({"type": "string"}))),
-            Kind::Positional => {
+            Kind::Required | Kind::Positional => {
                 required.push(field.name);
                 ("string", None)
             }
@@ -158,6 +164,14 @@ const fn opt(name: &'static str, flag: &'static str) -> Field {
         name,
         flag,
         kind: Kind::Optional,
+    }
+}
+
+const fn req(name: &'static str, flag: &'static str) -> Field {
+    Field {
+        name,
+        flag,
+        kind: Kind::Required,
     }
 }
 
@@ -248,7 +262,11 @@ const TOOLS: &[Tool] = &[
         name: "score",
         description: "Regista medições de uma variante",
         command: &["score"],
-        fields: &[opt("variant", "--variant"), rep("metrics", "--metric")],
+        fields: &[
+            opt("variant", "--variant"),
+            req("key", "--key"),
+            rep("metrics", "--metric"),
+        ],
     },
     Tool {
         name: "reject",
