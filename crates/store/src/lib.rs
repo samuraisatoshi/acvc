@@ -9,6 +9,7 @@ mod error;
 mod git;
 mod graph;
 mod index_io;
+mod legacy;
 mod objects;
 mod open;
 mod pack;
