@@ -199,5 +199,11 @@
   "tui_counts": "hypotheses {total} · frontier {frontier} · rejected {rejected}",
   "tui_keys": "1-6 box · ↑↓ move · Enter open · d compare · / search · a axes · PgUp/PgDn scroll · ? help · q quit",
   "tui_help_title": "Keys",
-  "map_selected": "selected"
+  "map_selected": "selected",
+  "promoted": "Promoted {files} files to {dest}.",
+  "promoted_already": "Already promoted to {dest}; nothing changed.",
+  "promoted_forced": "Forced past a hypothesis that was {status}. Reason: {reason}",
+  "promotion": "Promoted to {dest}. Status then: {status}.",
+  "promotion_forced": "Promoted to {dest} by force. Status then: {status}. Reason: {reason}",
+  "promotion_pending": "Promotion to {dest} started and did not finish; promote again to finish it."
 }

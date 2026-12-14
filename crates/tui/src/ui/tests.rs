@@ -49,6 +49,7 @@ fn why(claim: &str) -> WhyReport {
         on_frontier: false,
         beaten_by: Vec::new(),
         parent_claims: Vec::new(),
+        promotions: Vec::new(),
     }
 }
 

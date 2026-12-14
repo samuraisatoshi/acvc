@@ -40,7 +40,7 @@ Read, before acting:
 - `context` — the campaign map: problem, causes, agents, interactions, tokens, age, and branches.
 - `guide` — the commands plus the map of the open repository.
 - `frontier` — what still competes.
-- `why` — one hypothesis: cause, measurement, who beat it, parents, and children.
+- `why` — one hypothesis: cause, measurement, who beat it, parents, and children. Accepts several ids and lists the promotions of each.
 - `recall` — search by the premise. Returns status and parent. An accent is part of the search.
 - `compare` — two measured hypotheses: which stays and which files changed.
 - `file-diff` — the text of one path between two hypotheses.
@@ -57,7 +57,7 @@ Write:
 - `reject --reason "..."` — an explicit act. The motive stays in the graph.
 - `spend --tokens N` — a side ledger. It does not enter the hash, it is not a metric, and it does not lock `record`. Zero tokens is refused.
 - `materialize` — copies the hypothesis into a folder.
-- `promote` — `--dest` materializes the winning variant in a folder; `--git` requires a Git worktree and creates a commit. Neither mode merges or removes destination paths absent from the variant.
+- `promote` — `--dest` materializes the winning variant in a folder; `--git` requires a Git worktree and creates a commit. Neither mode merges or removes destination paths absent from the variant. Only a variant on the frontier is promoted; any other gets `not_on_frontier`, naming its status and listing frontier ids. `--force --reason <text>` is a human override that the policy in `ACVC_FORCE_PROMOTE` (`deny` by default, `tty`, `allow`) may refuse with `force_denied`; the MCP `promote` has no force. Repeating a promote to the same destination returns `already_promoted`.
 - `pack` — compacts cold blobs. It does not change the reading of status or record.
 
 Viewers, all of them call the executable:

@@ -95,6 +95,51 @@ impl GitPort for GitProcess {
         }
         Ok(())
     }
+
+    fn find_commit(&self, repo: &Path, line: &str) -> Result<Option<String>> {
+        let head = Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(["rev-parse", "--verify", "--quiet", "HEAD"])
+            .output()
+            .map_err(|err| {
+                acvc_domain::coded(&acvc_domain::GIT_FAILURE, err.to_string())
+                    .ctx("op", "git rev-parse")
+            })?;
+        if !head.status.success() {
+            return Ok(None);
+        }
+        let pattern = format!("^{}$", escape_regex(line));
+        let log = Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(["log", "-n", "1", "--format=%H", "--grep"])
+            .arg(pattern)
+            .output()
+            .map_err(|err| {
+                acvc_domain::coded(&acvc_domain::GIT_FAILURE, err.to_string()).ctx("op", "git log")
+            })?;
+        if !log.status.success() {
+            return Err(
+                acvc_domain::coded(&acvc_domain::GIT_FAILURE, "git log failed")
+                    .ctx("stderr", String::from_utf8_lossy(&log.stderr).trim())
+                    .ctx("path", repo.display().to_string()),
+            );
+        }
+        let found = String::from_utf8_lossy(&log.stdout).trim().to_string();
+        Ok((!found.is_empty()).then_some(found))
+    }
+}
+
+fn escape_regex(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        if "\\.[]*^$".contains(ch) {
+            out.push('\\');
+        }
+        out.push(ch);
+    }
+    out
 }
 
 fn git_stdin(repo: &Path, args: &[&str], stdin: &[u8]) -> Result<std::process::Output> {

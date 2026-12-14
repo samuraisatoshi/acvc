@@ -193,5 +193,11 @@
   "after_named": "Co przyszło potem: {names}",
   "assistant_pack": "Umowa dla innego agenta wychodzi z `acvc assistant`, w języku tego komputera. Agent z MCP ASB wysyła tablicę documents do rag.index, a potem szuka przez rag.search.",
   "assistant_index": "Jeśli ta sesja ma MCP ASB, wyślij tablicę documents do rag.index raz. Późniejsze szukanie używa rag.search.",
-  "when_assistant": "Zwraca umowę operacyjną w języku tego komputera, gotową dla rag.index."
+  "when_assistant": "Zwraca umowę operacyjną w języku tego komputera, gotową dla rag.index.",
+  "promoted": "Przeniesiono {files} plików do {dest}.",
+  "promoted_already": "Już przeniesiona do {dest}; nic się nie zmieniło.",
+  "promoted_forced": "Wymuszono przy hipotezie, która była {status}. Powód: {reason}",
+  "promotion": "Przeniesiona do {dest}. Wtedy: {status}.",
+  "promotion_forced": "Przeniesiona do {dest} siłą. Wtedy: {status}. Powód: {reason}",
+  "promotion_pending": "Przenoszenie do {dest} się zaczęło i nie skończyło; przenieś ponownie, aby je dokończyć."
 }

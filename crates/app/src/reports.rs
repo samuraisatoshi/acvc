@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use acvc_domain::{Direction, EdgeKind, Hash, ScoreRelation, TreeDiff};
+use acvc_domain::{Direction, EdgeKind, Hash, PromotionView, ScoreRelation, TreeDiff};
 
 #[derive(Clone, Debug)]
 pub struct CampaignReport {
@@ -150,6 +150,7 @@ pub struct WhyReport {
     pub on_frontier: bool,
     pub beaten_by: Vec<BeatenBy>,
     pub parent_claims: Vec<String>,
+    pub promotions: Vec<PromotionView>,
 }
 
 #[derive(Clone, Debug)]
@@ -178,4 +179,11 @@ pub struct PromoteReport {
     pub dest: PathBuf,
     pub files: usize,
     pub git: bool,
+    /// An earlier promote of this variant to this destination had finished.
+    pub already_promoted: bool,
+    /// The status the variant had when the promote was decided.
+    pub status: String,
+    pub forced: bool,
+    pub reason: Option<String>,
+    pub commit: Option<String>,
 }

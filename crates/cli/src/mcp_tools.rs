@@ -13,6 +13,7 @@ enum Kind {
     Optional,
     Required,
     Repeated,
+    RepeatedPositional,
     Positional,
     OptionalPositional,
 }
@@ -103,6 +104,7 @@ fn argv_of(tool: &Tool, input: &Map<String, Value>) -> Result<Vec<String>> {
                     argv.push(value);
                 }
             }
+            Kind::RepeatedPositional => argv.extend(repeated(input, field.name)?),
         }
     }
     Ok(argv)
@@ -139,7 +141,7 @@ fn schema(tool: &Tool) -> Value {
     let mut required = Vec::new();
     for field in tool.fields {
         let (type_name, items) = match field.kind {
-            Kind::Repeated => ("array", Some(json!({"type": "string"}))),
+            Kind::Repeated | Kind::RepeatedPositional => ("array", Some(json!({"type": "string"}))),
             Kind::Required | Kind::Positional => {
                 required.push(field.name);
                 ("string", None)
@@ -180,6 +182,14 @@ const fn rep(name: &'static str, flag: &'static str) -> Field {
         name,
         flag,
         kind: Kind::Repeated,
+    }
+}
+
+const fn pos_rep(name: &'static str) -> Field {
+    Field {
+        name,
+        flag: "",
+        kind: Kind::RepeatedPositional,
     }
 }
 
@@ -300,9 +310,9 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "why",
-        description: "Mostra premissa, pais e trials",
+        description: "Mostra premissa, pais, trials e promoções de uma ou mais variantes",
         command: &["why"],
-        fields: &[pos_opt("variant")],
+        fields: &[pos_opt("variant"), pos_rep("variants")],
     },
     Tool {
         name: "backtrack",

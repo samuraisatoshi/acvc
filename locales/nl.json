@@ -193,5 +193,11 @@
   "after_named": "Wat daarna kwam: {names}",
   "assistant_pack": "Het contract voor een andere agent komt uit `acvc assistant`, in de taal van deze computer. Een agent met de ASB-MCP stuurt de array documents naar rag.index en zoekt daarna met rag.search.",
   "assistant_index": "Als deze sessie de ASB-MCP heeft, stuur de array documents één keer naar rag.index. Zoeken daarna gaat met rag.search.",
-  "when_assistant": "Geeft het operationele contract terug in de taal van deze computer, klaar voor rag.index."
+  "when_assistant": "Geeft het operationele contract terug in de taal van deze computer, klaar voor rag.index.",
+  "promoted": "{files} bestanden gepromoveerd naar {dest}.",
+  "promoted_already": "Al gepromoveerd naar {dest}; niets veranderd.",
+  "promoted_forced": "Geforceerd bij een hypothese die {status} was. Reden: {reason}",
+  "promotion": "Gepromoveerd naar {dest}. Toen: {status}.",
+  "promotion_forced": "Met geweld gepromoveerd naar {dest}. Toen: {status}. Reden: {reason}",
+  "promotion_pending": "De promotie naar {dest} is begonnen en niet afgerond; promoveer opnieuw om haar af te maken."
 }

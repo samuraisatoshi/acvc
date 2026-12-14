@@ -7,6 +7,15 @@ use std::process::Command;
 use serde_json::{Map, Value, json};
 
 const ERROR_FIELDS_ADDED_AFTER_0_1_2: &[&str] = &["code", "hint", "retryable"];
+// Added to why and promote by CD-ACVC-24; every 0.1.2 field keeps its value.
+const STDOUT_FIELDS_ADDED_AFTER_0_1_2: &[&str] = &[
+    "promotions",
+    "already_promoted",
+    "status",
+    "forced",
+    "reason",
+    "commit",
+];
 
 struct Session {
     bin: PathBuf,
@@ -335,13 +344,17 @@ fn normalize(value: &Value, trials: &[String]) -> Value {
 }
 
 fn error_matches(golden: &Value, current: &Value) -> bool {
+    matches_but_for(golden, current, ERROR_FIELDS_ADDED_AFTER_0_1_2)
+}
+
+fn matches_but_for(golden: &Value, current: &Value, added: &[&str]) -> bool {
     let (Some(old), Some(new)) = (golden.as_object(), current.as_object()) else {
         return golden == current;
     };
     old.iter().all(|(k, v)| new.get(k) == Some(v))
         && new
             .keys()
-            .all(|k| old.contains_key(k) || ERROR_FIELDS_ADDED_AFTER_0_1_2.contains(&k.as_str()))
+            .all(|k| old.contains_key(k) || added.contains(&k.as_str()))
 }
 
 fn golden_path() -> PathBuf {
@@ -370,7 +383,16 @@ fn documented_session_matches_the_0_1_2_transcript() {
         let label = old["args"].to_string();
         assert_eq!(old["args"], new["args"], "step order changed at {label}");
         assert_eq!(old["exit"], new["exit"], "exit code changed at {label}");
-        assert_eq!(old["stdout"], new["stdout"], "stdout changed at {label}");
+        assert!(
+            matches_but_for(
+                &old["stdout"],
+                &new["stdout"],
+                STDOUT_FIELDS_ADDED_AFTER_0_1_2
+            ),
+            "stdout changed at {label}:\n0.1.2: {}\nnow:   {}",
+            old["stdout"],
+            new["stdout"]
+        );
         assert_eq!(
             old["observed"], new["observed"],
             "promoted files changed at {label}"

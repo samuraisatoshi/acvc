@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 
 use acvc_domain::{
     Direction, Hash, MetricSpec, Result, ScoreRelation, ScoredVariant, StoredTrial, compare_scores,
-    diff_trees, frontier, is_complete, lookup_file, unified,
+    diff_trees, frontier, lookup_file, undominated_complete, unified,
 };
 
 use crate::{
@@ -158,6 +158,7 @@ impl App {
             on_frontier,
             beaten_by,
             parent_claims,
+            promotions: self.ports.promotions.promotions_of(variant)?,
         })
     }
 
@@ -333,36 +334,6 @@ fn gaps(
         }
     }
     found
-}
-
-fn undominated_complete<'a>(
-    trials: &'a [StoredTrial],
-    schema: &[MetricSpec],
-) -> Vec<&'a StoredTrial> {
-    let complete: Vec<usize> = trials
-        .iter()
-        .enumerate()
-        .filter(|(_, trial)| is_complete(schema, &trial.trial.metrics))
-        .map(|(index, _)| index)
-        .collect();
-    complete
-        .iter()
-        .copied()
-        .filter(|index| {
-            !complete.iter().any(|other| {
-                *other != *index
-                    && matches!(
-                        compare_scores(
-                            schema,
-                            &trials[*other].trial.metrics,
-                            &trials[*index].trial.metrics,
-                        ),
-                        Ok(ScoreRelation::LeftDominates)
-                    )
-            })
-        })
-        .map(|index| &trials[index])
-        .collect()
 }
 
 fn best_complete<'a>(trials: &'a [StoredTrial], schema: &[MetricSpec]) -> Option<&'a StoredTrial> {
