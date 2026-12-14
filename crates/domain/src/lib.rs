@@ -29,9 +29,10 @@ pub use diff::{TreeDiff, diff_trees};
 pub use error::{Error, Result};
 pub use error_code::{
     ALREADY_EXISTS, CAMPAIGN_NOT_FOUND, CATALOG, CONFLICT, ErrorCode, GIT_FAILURE,
-    INTEGRITY_FAILURE, INTERNAL, INVALID_ARGUMENTS, INVALID_INPUT, INVALID_REQUEST, INVALID_USAGE,
-    IO_FAILURE, NETWORK_FAILURE, NOT_FOUND, PROTOCOL_VIOLATION, REMOTE_REFUSED, REPO_NOT_FOUND,
-    STORE_BUSY, STORE_SQL, UNKNOWN_METHOD, UNKNOWN_TOOL, VARIANT_NOT_FOUND, coded, lookup,
+    IDEMPOTENCY_CONFLICT, INTEGRITY_FAILURE, INTERNAL, INVALID_ARGUMENTS, INVALID_INPUT,
+    INVALID_REQUEST, INVALID_USAGE, IO_FAILURE, NETWORK_FAILURE, NOT_FOUND, PROTOCOL_VIOLATION,
+    REMOTE_REFUSED, REPO_NOT_FOUND, STORE_BUSY, STORE_SQL, UNKNOWN_METHOD, UNKNOWN_TOOL,
+    VARIANT_NOT_FOUND, coded, lookup,
 };
 pub use exchange::missing_hashes;
 pub use hash::Hash;
@@ -53,5 +54,5 @@ pub use tree::{
     EXEC_MODE, EntryKind, FILE_MODE, TREE_MODE, TreeEntry, TreeFile, canonical_tree, decode_tree,
     lookup_file, tree_hash, valid_relative, walk_files,
 };
-pub use trial::{StoredTrial, Trial, canonical_metric, is_complete, validate_score};
+pub use trial::{KeyedInsert, StoredTrial, Trial, canonical_metric, is_complete, validate_score};
 pub use variant::{EdgeKind, StoredVariant, Variant};

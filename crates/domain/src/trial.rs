@@ -38,6 +38,13 @@ pub(crate) fn push_metrics(out: &mut Vec<u8>, metrics: &BTreeMap<String, f64>) {
     }
 }
 
+/// What a keyed insert did: wrote a row, or found the row this key already owns.
+#[derive(Clone, Debug, PartialEq)]
+pub enum KeyedInsert {
+    Stored(Hash),
+    Duplicate { id: Hash, stored: StoredTrial },
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct StoredTrial {
     pub trial: Trial,

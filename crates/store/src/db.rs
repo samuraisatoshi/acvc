@@ -75,13 +75,21 @@ fn migrate(conn: &Connection) -> Result<()> {
     for sql in [
         "ALTER TABLE objects ADD COLUMN loc INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE objects ADD COLUMN clen INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE trials ADD COLUMN idem_key TEXT",
+        "ALTER TABLE trials ADD COLUMN metrics_digest TEXT",
     ] {
         if let Err(err) = conn.execute(sql, [])
             && !err.to_string().contains("duplicate column")
         {
-            return Err(sql_err(err, "migrate objects"));
+            return Err(sql_err(err, "migrate"));
         }
     }
+    // The index needs the columns above, so it cannot live in SCHEMA.
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_trials_idem ON trials(variant, idem_key) WHERE idem_key IS NOT NULL",
+        [],
+    )
+    .map_err(|err| sql_err(err, "migrate idem index"))?;
     Ok(())
 }
 

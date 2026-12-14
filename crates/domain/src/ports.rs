@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::{
-    Hash, IndexEntry, ListedFile, Marker, MetricSpec, Result, Spend, StoredTrial, StoredVariant,
-    TreeEntry, Trial, Variant,
+    Hash, IdemKey, IndexEntry, KeyedInsert, ListedFile, Marker, MetricSpec, Result, Spend,
+    StoredTrial, StoredVariant, TreeEntry, Trial, Variant,
 };
 
 pub struct PackReport {
@@ -55,6 +55,7 @@ pub trait VariantStore: Send + Sync {
 
 pub trait TrialStore: Send + Sync {
     fn insert_trial(&self, trial: &Trial, now: i64) -> Result<Hash>;
+    fn insert_keyed_trial(&self, trial: &Trial, key: &IdemKey, now: i64) -> Result<KeyedInsert>;
     fn trials_of(&self, variant: &Hash) -> Result<Vec<StoredTrial>>;
     fn reject(&self, variant: &Hash, reason: &str, now: i64) -> Result<()>;
     fn rejection_of(&self, variant: &Hash) -> Result<Option<String>>;
