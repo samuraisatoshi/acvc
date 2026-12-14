@@ -39,7 +39,7 @@ Skan nie czyta `.gitignore`. Pomija `.git`, `.acvc`, `target`, `node_modules`, `
 
 Odczyt, zanim coś zrobisz:
 
-- `context` — mapa kampanii: problem, przyczyny, agenci, interakcje, tokeny, wiek i rozgałęzienia.
+- `context` — mapa kampanii: problem, przyczyny, agenci, interakcje, tokeny, wiek i rozgałęzienia. `--view summary` to pierwszy odczyt: front, ślepe uliczki, co czeka na pomiar, krótkie ids. `--view tree` to jedna tabela wszystkich hipotez. `--view full` to cała mapa i jest duża. Tabela podaje `cols` raz i jedną tablicę na wiersz; `n` to prawdziwa długość, a `omitted` to ucięte wiersze (`--limit`, `--depth` przy tree, `--ids full` dla ids 64 hex).
 - `guide` — polecenia oraz mapa otwartego repozytorium.
 - `frontier` — co wciąż konkuruje.
 - `why` — jedna hipoteza: przyczyna, pomiar, kto ją pokonał, rodzice i dzieci. Przyjmuje kilka identyfikatorów i wypisuje promocje każdego.

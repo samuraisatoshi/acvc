@@ -2,7 +2,7 @@
 
 Kroki poniżej używają nazw poleceń. Hipoteza to jedna wersja plików i zdanie, w co wierzysz. Pomiar to te liczby. Granica to wersje, których nikt nie pokonał na każdej liczbie.
 
-1. `acvc context --campaign NAZWA` zanim zaproponujesz, zmierzysz albo odrzucisz.
+1. `acvc context --campaign NAZWA --view summary` zanim zaproponujesz, zmierzysz albo odrzucisz.
 2. Jeśli kampanii nie ma: `acvc init --repo .` i `acvc campaign create NAZWA --metric miara:higher`.
 3. Pierwsza hipoteza to `seed` folderu z plikami hipotezy, z `--premise`, `--assumption`, `--intent` i `--agent`.
 4. Plik się zmienił: `record`. Bez `--parent` rodzicem jest hipoteza, na którą wskazuje workspace. `record` wskazuje potem workspace na nową hipotezę, więc następny `record` łączy się z nią. Dwoje dzieci seeda wymaga `--parent` z id seeda albo `materialize` seeda przed każdym `record`. Nie rób drugiego `seed`.

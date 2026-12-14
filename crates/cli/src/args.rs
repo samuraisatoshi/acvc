@@ -9,6 +9,19 @@ pub enum Format {
     Text,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum ViewKind {
+    Full,
+    Summary,
+    Tree,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Ids {
+    Short,
+    Full,
+}
+
 #[derive(Parser, Debug)]
 #[command(name = "acvc", bin_name = "acvc", version)]
 pub struct Cli {
@@ -147,6 +160,18 @@ pub enum Command {
     Context {
         #[arg(long)]
         campaign: Option<String>,
+        /// full: the whole map (default); summary: frontier, dead ends, what to score; tree: one table of every hypothesis
+        #[arg(long, value_enum, default_value_t = ViewKind::Full)]
+        view: ViewKind,
+        /// Rows per table in summary and tree (default 10 and 50)
+        #[arg(long, value_parser = clap::value_parser!(u32).range(1..=100_000))]
+        limit: Option<u32>,
+        /// Tree only: generations shown from the origin (0 is the origin alone)
+        #[arg(long)]
+        depth: Option<usize>,
+        /// Summary and tree only: short (12+ hex, resolvable) or full 64-hex ids (default short)
+        #[arg(long, value_enum)]
+        ids: Option<Ids>,
     },
     Guide,
     Assistant {

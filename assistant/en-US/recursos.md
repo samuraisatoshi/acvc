@@ -39,7 +39,7 @@ The scan does not read `.gitignore`. It skips `.git`, `.acvc`, `target`, `node_m
 
 Read, before acting:
 
-- `context` — the campaign map: problem, causes, agents, interactions, tokens, age, and branches.
+- `context` — the campaign map: problem, causes, agents, interactions, tokens, age, and branches. `--view summary` is the first read: frontier, dead ends, what lacks a number, short ids. `--view tree` is one table of every hypothesis. `--view full` is the whole map and is large. A table gives `cols` once and one array per row; `n` is its true length and `omitted` the rows cut (`--limit`, `--depth` for tree, `--ids full` for 64-hex ids).
 - `guide` — the commands plus the map of the open repository.
 - `frontier` — what still competes.
 - `why` — one hypothesis: cause, measurement, who beat it, parents, and children. Accepts several ids and lists the promotions of each.

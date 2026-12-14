@@ -201,5 +201,13 @@
   "promotion_forced": "Promue vers {dest} de force. État à ce moment : {status}. Motif : {reason}",
   "promotion_pending": "La promotion vers {dest} a commencé sans finir ; promouvez à nouveau pour la terminer.",
   "warn_shared_network": "Ce store est sur un dossier réseau ({detail}) : {path}. Les verrous de fichier et SQLite peuvent y perdre des écritures. Gardez .acvc sur un disque local.",
-  "warn_shared_synced": "Ce store est dans un dossier synchronisé ({detail}) : {path}. Le client de synchronisation peut copier .acvc à moitié écrit et perdre des données. Gardez-le sur un disque local ou excluez .acvc de la synchronisation."
+  "warn_shared_synced": "Ce store est dans un dossier synchronisé ({detail}) : {path}. Le client de synchronisation peut copier .acvc à moitié écrit et perdre des données. Gardez-le sur un disque local ou excluez .acvc de la synchronisation.",
+  "brief_counts": "{frontier} sur la frontière, {superseded} battues, {rejected} rejetées, {unmeasured} non mesurées. {variants} hypothèses, {trials} mesures.",
+  "brief_frontier": "Sur la frontière ({count}) :",
+  "brief_rejected": "Rejetées, à ne pas répéter ({count}) :",
+  "brief_unmeasured": "Pas encore mesurées ({count}) :",
+  "brief_omitted": "{count} de plus non affichées ; augmentez --limit.",
+  "brief_tree": "Hypothèses ({count}) :",
+  "brief_next_seed": "Ensuite : semer la première hypothèse.",
+  "brief_next_score": "Ensuite : mesurer {id} sur {metrics}."
 }

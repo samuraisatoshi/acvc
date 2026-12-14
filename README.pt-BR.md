@@ -73,6 +73,8 @@ O trabalho passa pelo mesmo binário. `seed`, `record`, `score`, `frontier`, `wh
 
 Mantenha `.acvc/` em disco local. Um store em pasta de rede, ou em Dropbox, OneDrive, iCloud Drive ou pasta sincronizada parecida, faz todo comando acrescentar um item em `warnings` com `code` `shared_folder`; resultado em lista mantém o formato e o aviso vai para stderr. Processos na mesma máquina tomam uma trava de arquivo no log de objetos e esperam um tempo limitado, depois falham com `store_busy`. O log de objetos da 0.1.2 é atualizado na primeira escrita e a 0.1.2 passa a recusar o store; não misture a 0.1.2 com binários novos no mesmo store.
 
+Um agente lê a campanha com `acvc context --view summary` (a ferramenta `context` do MCP responde assim por padrão): a fronteira, os becos sem saída com o motivo, o que ainda falta medir e `next`. Custa menos de 3 KB com 30 hipóteses, onde o mapa completo custa 19 KB, e continua limitado conforme a campanha cresce. `--view tree` é uma tabela com todas as hipóteses, o pai e quem a superou; `--view full` é o mapa inteiro. Os ids são curtos (12 hex ou mais, sempre resolvíveis); `--ids full` dá 64 hex. Uma tabela declara `cols` uma vez e manda um array por linha; `n` é o tamanho real e `omitted` as linhas cortadas por `--limit`.
+
 ### MCP
 
 `acvc mcp` fala MCP em stdio. Ele não abre o armazenamento. Cada ferramenta sobe o binário `acvc` de novo e devolve a saída desse processo.

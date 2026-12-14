@@ -22,7 +22,7 @@ acvc score --repo . --key first-run --variant PROTHEMA --metric tests_passed=16 
 ## Να δείτε τι ακόμη συναγωνίζεται
 
 ```text
-acvc context --repo . --campaign anazitisi
+acvc context --repo . --campaign anazitisi --view summary
 acvc frontier --repo . --campaign anazitisi
 acvc why --repo . PROTHEMA
 acvc recall --repo . --campaign anazitisi --query "δέντρο"

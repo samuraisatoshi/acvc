@@ -8,7 +8,7 @@ use acvc_domain::{
     Result, coded,
 };
 
-use crate::args::{CampaignCommand, Cli, Command, Format};
+use crate::args::{CampaignCommand, Cli, Command, Format, Ids};
 use crate::init_at;
 use crate::locate::{from_repo, from_workspace};
 use crate::present::{self, emit};
@@ -222,10 +222,17 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             force,
             reason,
         } => promote(format, repo, &variant, dest, git, (force, reason))?,
-        Command::Context { campaign } => {
+        Command::Context {
+            campaign,
+            view,
+            limit,
+            depth,
+            ids,
+        } => {
             let app = from_repo(repo)?;
             let campaign = sole_campaign(&app, campaign)?;
-            let (value, text) = crate::consult::context(&app.context(&campaign)?);
+            let report = app.context(&campaign)?;
+            let (value, text) = crate::consult::view(&app, &report, (view, limit, depth, ids))?;
             emit(format, value, text);
         }
         Command::Guide => {
@@ -330,7 +337,9 @@ fn live_repo(app: &acvc_app::App) -> Result<(serde_json::Value, String)> {
     let mut reports = Vec::new();
     let mut text = String::from("\nNeste repositório agora:\n");
     for name in &names {
-        let (value, body) = crate::consult::context(&app.context(name)?);
+        let report = app.context(name)?;
+        let (value, body) =
+            crate::brief::summary(app, &report, crate::consult::SUMMARY_LIMIT, Ids::Short)?;
         reports.push(value);
         text.push_str(&body);
         text.push('\n');

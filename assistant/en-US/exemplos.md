@@ -22,7 +22,7 @@ acvc score --repo . --key first-run --variant PREFIX --metric tests_passed=16 --
 ## See what still competes
 
 ```text
-acvc context --repo . --campaign search
+acvc context --repo . --campaign search --view summary
 acvc frontier --repo . --campaign search
 acvc why --repo . PREFIX
 acvc recall --repo . --campaign search --query "tree"

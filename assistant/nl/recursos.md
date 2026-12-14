@@ -39,7 +39,7 @@ De scan leest `.gitignore` niet. Hij slaat `.git`, `.acvc`, `target`, `node_modu
 
 Lezen, vóór het handelen:
 
-- `context` — kaart van de campagne: probleem, oorzaken, agents, interacties, tokens, leeftijd en vertakkingen.
+- `context` — kaart van de campagne: probleem, oorzaken, agents, interacties, tokens, leeftijd en vertakkingen. `--view summary` is de eerste lezing: grens, doodlopende wegen, wat nog een meting mist, korte ids. `--view tree` is één tabel met alle hypotheses. `--view full` is de hele kaart en is groot. Een tabel geeft `cols` één keer en één array per rij; `n` is de echte lengte en `omitted` de weggelaten rijen (`--limit`, `--depth` bij tree, `--ids full` voor ids van 64 hex).
 - `guide` — de commando's plus de kaart van de open repository.
 - `frontier` — wat nog meedingt.
 - `why` — één hypothese: oorzaak, meting, wie haar overtrof, ouders en kinderen. Accepteert meerdere ids en toont de promoties van elk.

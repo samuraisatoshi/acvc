@@ -201,5 +201,13 @@
   "promotion_forced": "Met geweld gepromoveerd naar {dest}. Toen: {status}. Reden: {reason}",
   "promotion_pending": "De promotie naar {dest} is begonnen en niet afgerond; promoveer opnieuw om haar af te maken.",
   "warn_shared_network": "Deze store staat op een netwerkmap ({detail}): {path}. Bestandsvergrendeling en SQLite kunnen daar schrijfacties verliezen. Houd .acvc op een lokale schijf.",
-  "warn_shared_synced": "Deze store staat in een gesynchroniseerde map ({detail}): {path}. De synchronisatieclient kan .acvc half geschreven kopiëren en data verliezen. Houd het op een lokale schijf of sluit .acvc uit van de synchronisatie."
+  "warn_shared_synced": "Deze store staat in een gesynchroniseerde map ({detail}): {path}. De synchronisatieclient kan .acvc half geschreven kopiëren en data verliezen. Houd het op een lokale schijf of sluit .acvc uit van de synchronisatie.",
+  "brief_counts": "{frontier} op de grens, {superseded} verslagen, {rejected} verworpen, {unmeasured} niet gemeten. {variants} hypotheses, {trials} metingen.",
+  "brief_frontier": "Op de grens ({count}):",
+  "brief_rejected": "Verworpen, niet herhalen ({count}):",
+  "brief_unmeasured": "Nog niet gemeten ({count}):",
+  "brief_omitted": "Nog {count} niet getoond; verhoog --limit.",
+  "brief_tree": "Hypotheses ({count}):",
+  "brief_next_seed": "Volgende: de eerste hypothese zaaien.",
+  "brief_next_score": "Volgende: {id} meten op {metrics}."
 }

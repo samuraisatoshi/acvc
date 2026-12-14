@@ -22,7 +22,7 @@ acvc score --repo . --key first-run --variant PREFIX --metric tests_passed=16 --
 ## Zien wat nog meedingt
 
 ```text
-acvc context --repo . --campaign zoek
+acvc context --repo . --campaign zoek --view summary
 acvc frontier --repo . --campaign zoek
 acvc why --repo . PREFIX
 acvc recall --repo . --campaign zoek --query "boom"

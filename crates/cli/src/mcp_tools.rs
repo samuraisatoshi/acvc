@@ -16,6 +16,8 @@ enum Kind {
     RepeatedPositional,
     Positional,
     OptionalPositional,
+    Choice(&'static [&'static str], Option<&'static str>),
+    Number,
 }
 
 struct Tool {
@@ -105,6 +107,33 @@ fn argv_of(tool: &Tool, input: &Map<String, Value>) -> Result<Vec<String>> {
                 }
             }
             Kind::RepeatedPositional => argv.extend(repeated(input, field.name)?),
+            Kind::Choice(choices, default) => {
+                let value = match (optional(input, field.name)?, default) {
+                    (Some(value), _) => value,
+                    (None, Some(value)) => value.to_string(),
+                    (None, None) => continue,
+                };
+                if !choices.contains(&value.as_str()) {
+                    return Err(coded(&INVALID_ARGUMENTS, "value is not one of the choices")
+                        .ctx("tool", tool.name)
+                        .ctx("field", field.name)
+                        .ctx("valid", choices.join(" ")));
+                }
+                argv.push(field.flag.to_string());
+                argv.push(value);
+            }
+            Kind::Number => {
+                let Some(value) = input.get(field.name).filter(|value| !value.is_null()) else {
+                    continue;
+                };
+                let Some(count) = value.as_u64() else {
+                    return Err(coded(&INVALID_ARGUMENTS, "argument must be a whole number")
+                        .ctx("tool", tool.name)
+                        .ctx("field", field.name));
+                };
+                argv.push(field.flag.to_string());
+                argv.push(count.to_string());
+            }
         }
     }
     Ok(argv)
@@ -141,16 +170,26 @@ fn schema(tool: &Tool) -> Value {
     let mut required = Vec::new();
     for field in tool.fields {
         let (type_name, items) = match field.kind {
+            Kind::Number => ("integer", None),
             Kind::Repeated | Kind::RepeatedPositional => ("array", Some(json!({"type": "string"}))),
             Kind::Required | Kind::Positional => {
                 required.push(field.name);
                 ("string", None)
             }
-            Kind::Optional | Kind::OptionalPositional => ("string", None),
+            Kind::Optional | Kind::OptionalPositional | Kind::Choice(..) => ("string", None),
         };
         let mut spec = json!({"type": type_name});
         if let Some(items) = items {
             spec["items"] = items;
+        }
+        if let Kind::Choice(choices, default) = field.kind {
+            spec["enum"] = json!(choices);
+            if let Some(default) = default {
+                spec["default"] = json!(default);
+            }
+        }
+        if matches!(field.kind, Kind::Number) {
+            spec["minimum"] = json!(0);
         }
         properties.insert(field.name.into(), spec);
     }
@@ -206,6 +245,27 @@ const fn pos_opt(name: &'static str) -> Field {
         name,
         flag: "",
         kind: Kind::OptionalPositional,
+    }
+}
+
+const fn choice(
+    name: &'static str,
+    flag: &'static str,
+    choices: &'static [&'static str],
+    default: Option<&'static str>,
+) -> Field {
+    Field {
+        name,
+        flag,
+        kind: Kind::Choice(choices, default),
+    }
+}
+
+const fn number(name: &'static str, flag: &'static str) -> Field {
+    Field {
+        name,
+        flag,
+        kind: Kind::Number,
     }
 }
 
@@ -382,9 +442,20 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "context",
-        description: "Lê a campanha antes de agir: problema, necessidade, agente, interações, tokens, idade e o mapa das ramificações",
+        description: "Lê a campanha antes de agir. view summary (padrão): fronteira, rejeitadas, sem medição e o próximo passo, com ids curtos; tree: uma tabela de todas as hipóteses; full: o mapa completo, grande",
         command: &["context"],
-        fields: &[opt("campaign", "--campaign")],
+        fields: &[
+            opt("campaign", "--campaign"),
+            choice(
+                "view",
+                "--view",
+                &["summary", "tree", "full"],
+                Some("summary"),
+            ),
+            number("limit", "--limit"),
+            number("depth", "--depth"),
+            choice("ids", "--ids", &["short", "full"], None),
+        ],
     },
     Tool {
         name: "guide",

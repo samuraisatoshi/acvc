@@ -22,7 +22,7 @@ acvc score --repo . --key first-run --variant PREFIKS --metric tests_passed=16 -
 ## Увидеть, что ещё соревнуется
 
 ```text
-acvc context --repo . --campaign poisk
+acvc context --repo . --campaign poisk --view summary
 acvc frontier --repo . --campaign poisk
 acvc why --repo . PREFIKS
 acvc recall --repo . --campaign poisk --query "дерево"
