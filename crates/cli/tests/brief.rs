@@ -331,6 +331,6 @@ fn the_mcp_context_tool_answers_with_the_summary_unless_asked_for_more() {
         wrong["error"]["data"]["context"]["valid"],
         "summary tree full"
     );
-    let text = mcp_context(&repo, serde_json::json!({"limit": "3"}));
+    let text = mcp_context(&repo, serde_json::json!({"limit": "three"}));
     assert_eq!(text["error"]["data"]["code"], "invalid_arguments", "{text}");
 }

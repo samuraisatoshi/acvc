@@ -5,11 +5,12 @@ use std::path::{Path, PathBuf};
 use acvc_app::{RecordRequest, SeedRequest};
 use acvc_domain::{
     CAMPAIGN_NOT_FOUND, Direction, EdgeKind, Hash, INVALID_INPUT, IO_FAILURE, IdemKey, MetricSpec,
-    Result, coded,
+    Result, UNKNOWN_TOOL, coded,
 };
 
 use crate::args::{CampaignCommand, Cli, Command, Format, Ids};
 use crate::effects;
+use crate::exposure;
 use crate::init_at;
 use crate::locate::{from_repo, from_workspace};
 use crate::present::{self, emit};
@@ -18,6 +19,12 @@ use crate::trace;
 pub fn dispatch(cli: Cli) -> Result<()> {
     let format = cli.format;
     let repo = cli.repo.as_deref();
+    if exposure::of(&cli.command) == exposure::Exposure::CliOnly
+        && env::var_os(exposure::MCP_ENV).is_some()
+    {
+        return Err(coded(&UNKNOWN_TOOL, "command is CLI-only; a person runs it in a terminal")
+            .ctx("reason", "cli_only"));
+    }
     match cli.command {
         Command::Init => {
             let path = repo.unwrap_or(Path::new(".")).to_path_buf();
