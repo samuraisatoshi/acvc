@@ -66,8 +66,11 @@ impl Objects {
             return self.reconcile_locked();
         }
         let end = scan_log(&self.log_path(), start, &self.db)?;
-        let conn = self.db.lock()?;
-        meta_set(&conn, "log_end", &end.to_string())
+        if end == start {
+            return Ok(());
+        }
+        self.db
+            .write("log end", |tx| meta_set(tx, "log_end", &end.to_string()))
     }
 
     fn put_raw(&self, kind: u8, payload: &[u8], hash: Hash) -> Result<()> {
@@ -84,14 +87,15 @@ impl Objects {
         }
         drop(conn);
         let offset = append_record(&self.log_path(), kind, payload)?;
-        let conn = self.db.lock()?;
-        conn.execute(
-            "INSERT OR IGNORE INTO objects(hash, offset, len, kind) VALUES (?1, ?2, ?3, ?4)",
-            params![hex, offset as i64, payload.len() as i64, kind as i64],
-        )
-        .map_err(|err| sql_err(err, "object insert"))?;
         let end = offset + 1 + 8 + payload.len() as u64;
-        meta_set(&conn, "log_end", &end.to_string())
+        self.db.write("object insert", |tx| {
+            tx.execute(
+                "INSERT OR IGNORE INTO objects(hash, offset, len, kind) VALUES (?1, ?2, ?3, ?4)",
+                params![hex, offset as i64, payload.len() as i64, kind as i64],
+            )
+            .map_err(|err| sql_err(err, "object insert"))?;
+            meta_set(tx, "log_end", &end.to_string())
+        })
     }
 
     pub(crate) fn locate(&self, hash: &Hash) -> Result<Located> {
@@ -399,13 +403,14 @@ fn scan_log(path: &Path, mut pos: u64, db: &Db) -> Result<u64> {
                 .ctx("kind", other));
             }
         };
-        let conn = db.lock()?;
-        conn.execute(
-            "INSERT OR IGNORE INTO objects(hash, offset, len, kind) VALUES (?1, ?2, ?3, ?4)",
-            params![hash.to_hex(), pos as i64, len as i64, kind[0] as i64],
-        )
-        .map_err(|err| sql_err(err, "scan insert"))?;
-        drop(conn);
+        db.write("scan insert", |tx| {
+            tx.execute(
+                "INSERT OR IGNORE INTO objects(hash, offset, len, kind) VALUES (?1, ?2, ?3, ?4)",
+                params![hash.to_hex(), pos as i64, len as i64, kind[0] as i64],
+            )
+            .map_err(|err| sql_err(err, "scan insert"))?;
+            Ok(())
+        })?;
         pos += 1 + 8 + len;
     }
     Ok(pos)

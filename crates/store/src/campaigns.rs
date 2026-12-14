@@ -10,24 +10,21 @@ impl CampaignStore for Graph {
     fn insert_campaign(&self, name: &str, schema: &[MetricSpec], now: i64) -> Result<()> {
         validate_campaign_name(name)?;
         validate_schema(schema)?;
-        let conn = self.lock()?;
-        let tx = conn
-            .unchecked_transaction()
-            .map_err(|err| sql_err(err, "campaign tx"))?;
-        tx.execute(
-            "INSERT INTO campaigns(name, created_at) VALUES (?1, ?2)",
-            params![name, now],
-        )
-        .map_err(|err| campaign_conflict(err, name))?;
-        for (ord, spec) in schema.iter().enumerate() {
+        self.write("insert campaign", |tx| {
             tx.execute(
-                "INSERT INTO metric_specs(campaign, ord, name, direction) VALUES (?1, ?2, ?3, ?4)",
-                params![name, ord as i64, spec.name, spec.direction as u8 as i64],
+                "INSERT INTO campaigns(name, created_at) VALUES (?1, ?2)",
+                params![name, now],
             )
-            .map_err(|err| sql_err(err, "insert metric"))?;
-        }
-        tx.commit().map_err(|err| sql_err(err, "commit campaign"))?;
-        Ok(())
+            .map_err(|err| campaign_conflict(err, name))?;
+            for (ord, spec) in schema.iter().enumerate() {
+                tx.execute(
+                    "INSERT INTO metric_specs(campaign, ord, name, direction) VALUES (?1, ?2, ?3, ?4)",
+                    params![name, ord as i64, spec.name, spec.direction as u8 as i64],
+                )
+                .map_err(|err| sql_err(err, "insert metric"))?;
+            }
+            Ok(())
+        })
     }
 
     fn list_campaigns(&self) -> Result<Vec<String>> {

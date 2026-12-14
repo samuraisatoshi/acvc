@@ -3,22 +3,27 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
 use acvc_domain::Result;
-use rusqlite::Connection;
+use rusqlite::{Connection, Transaction};
 
+use crate::busy::{BusyPolicy, run_write};
 use crate::error::sql_err;
 use crate::schema::SCHEMA;
 
 pub(crate) struct Db {
     conn: Mutex<Connection>,
+    policy: BusyPolicy,
 }
 
 impl Db {
     pub(crate) fn open(path: &Path) -> Result<Self> {
+        let policy = BusyPolicy::from_env()?;
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)
                 .map_err(|err| crate::error::io_err(err, "create", parent))?;
         }
         let conn = Connection::open(path).map_err(|err| sql_err(err, "open sqlite"))?;
+        conn.busy_timeout(policy.attempt)
+            .map_err(|err| sql_err(err, "busy timeout"))?;
         conn.execute_batch(
             "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL;",
         )
@@ -28,6 +33,7 @@ impl Db {
         migrate(&conn)?;
         Ok(Self {
             conn: Mutex::new(conn),
+            policy,
         })
     }
 
@@ -35,6 +41,16 @@ impl Db {
         self.conn
             .lock()
             .map_err(|_| acvc_domain::coded(&acvc_domain::INTERNAL, "sqlite lock poisoned"))
+    }
+
+    // Every store write goes through here: obsidian-vault/11-Domain-Reference/acvc-store-busy.md
+    pub(crate) fn write<T>(
+        &self,
+        op: &str,
+        body: impl FnMut(&Transaction<'_>) -> Result<T>,
+    ) -> Result<T> {
+        let mut conn = self.lock()?;
+        run_write(&mut conn, &self.policy, op, body)
     }
 }
 

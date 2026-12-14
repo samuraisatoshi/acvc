@@ -29,27 +29,23 @@ impl Objects {
     }
 
     pub(crate) fn reconcile_locked(&self) -> Result<()> {
-        let log_at = index_log(&self.log_path())?;
-        let pack_at = index_pack(&self.pack_path())?;
-        let conn = self.db.lock()?;
-        let tx = conn
-            .unchecked_transaction()
-            .map_err(|err| sql_err(err, "pack reconcile"))?;
-        for (hash, row) in &log_at {
-            upsert(&tx, hash, row.offset, row.len, row.kind, 0, 0)?;
-        }
-        for (hash, row) in &pack_at {
-            if log_at.contains_key(hash) {
-                continue;
-            }
-            upsert(&tx, hash, row.offset, row.len, row.kind, 1, row.clen)?;
-        }
         let len = fs::metadata(self.log_path())
             .map_err(|err| io_err(err, "stat log", &self.log_path()))?
             .len();
-        meta_set(&tx, "log_end", &len.to_string())?;
-        tx.commit().map_err(|err| sql_err(err, "pack reconcile"))?;
-        Ok(())
+        let log_at = index_log(&self.log_path())?;
+        let pack_at = index_pack(&self.pack_path())?;
+        self.db.write("pack reconcile", |tx| {
+            for (hash, row) in &log_at {
+                upsert(tx, hash, row.offset, row.len, row.kind, 0, 0)?;
+            }
+            for (hash, row) in &pack_at {
+                if log_at.contains_key(hash) {
+                    continue;
+                }
+                upsert(tx, hash, row.offset, row.len, row.kind, 1, row.clen)?;
+            }
+            meta_set(tx, "log_end", &len.to_string())
+        })
     }
 
     fn append_cold_blobs(&self) -> Result<PackReport> {
@@ -207,21 +203,22 @@ fn mark_packed(
     raw_len: u64,
     comp_len: u64,
 ) -> Result<()> {
-    let conn = db.lock()?;
-    let changed = conn
-        .execute(
-            "UPDATE objects SET offset = ?2, len = ?3, kind = 0, loc = 1, clen = ?4 WHERE hash = ?1",
-            params![hash.to_hex(), offset as i64, raw_len as i64, comp_len as i64],
-        )
-        .map_err(|err| sql_err(err, "mark packed"))?;
-    if changed != 1 {
-        return Err(acvc_domain::coded(
-            &acvc_domain::INTEGRITY_FAILURE,
-            "packed blob missing from index",
-        )
-        .ctx("hash", hash.to_hex()));
-    }
-    Ok(())
+    db.write("mark packed", |tx| {
+        let changed = tx
+            .execute(
+                "UPDATE objects SET offset = ?2, len = ?3, kind = 0, loc = 1, clen = ?4 WHERE hash = ?1",
+                params![hash.to_hex(), offset as i64, raw_len as i64, comp_len as i64],
+            )
+            .map_err(|err| sql_err(err, "mark packed"))?;
+        if changed != 1 {
+            return Err(acvc_domain::coded(
+                &acvc_domain::INTEGRITY_FAILURE,
+                "packed blob missing from index",
+            )
+            .ctx("hash", hash.to_hex()));
+        }
+        Ok(())
+    })
 }
 
 fn upsert(

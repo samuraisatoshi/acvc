@@ -17,48 +17,46 @@ impl TrialStore for Graph {
                 "trial nonce does not fit sqlite",
             )
         })?;
-        let conn = self.lock()?;
-        let tx = conn
-            .unchecked_transaction()
-            .map_err(|err| sql_err(err, "trial tx"))?;
         let variant = trial.variant.to_hex();
-        let exists: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM variants WHERE id = ?1",
-                [&variant],
-                |row| row.get(0),
-            )
-            .map_err(|err| sql_err(err, "trial variant"))?;
-        if exists == 0 {
-            return Err(
-                acvc_domain::coded(&acvc_domain::VARIANT_NOT_FOUND, "variant not found")
-                    .ctx("variant", variant),
-            );
-        }
-        let already: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM trials WHERE id = ?1",
-                [id.to_hex()],
-                |row| row.get(0),
-            )
-            .map_err(|err| sql_err(err, "trial lookup"))?;
-        if already > 0 {
-            return Ok(id);
-        }
-        tx.execute(
-            "INSERT INTO trials(id, variant, nonce, created_at) VALUES (?1, ?2, ?3, ?4)",
-            params![id.to_hex(), variant, nonce, now],
-        )
-        .map_err(|err| sql_err(err, "insert trial"))?;
-        for (name, value) in &trial.metrics {
+        self.write("insert trial", |tx| {
+            let exists: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM variants WHERE id = ?1",
+                    [&variant],
+                    |row| row.get(0),
+                )
+                .map_err(|err| sql_err(err, "trial variant"))?;
+            if exists == 0 {
+                return Err(acvc_domain::coded(
+                    &acvc_domain::VARIANT_NOT_FOUND,
+                    "variant not found",
+                )
+                .ctx("variant", &variant));
+            }
+            let already: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM trials WHERE id = ?1",
+                    [id.to_hex()],
+                    |row| row.get(0),
+                )
+                .map_err(|err| sql_err(err, "trial lookup"))?;
+            if already > 0 {
+                return Ok(id);
+            }
             tx.execute(
-                "INSERT INTO trial_metrics(trial, name, value) VALUES (?1, ?2, ?3)",
-                params![id.to_hex(), name, value],
+                "INSERT INTO trials(id, variant, nonce, created_at) VALUES (?1, ?2, ?3, ?4)",
+                params![id.to_hex(), variant, nonce, now],
             )
-            .map_err(|err| sql_err(err, "insert trial metric"))?;
-        }
-        tx.commit().map_err(|err| sql_err(err, "commit trial"))?;
-        Ok(id)
+            .map_err(|err| sql_err(err, "insert trial"))?;
+            for (name, value) in &trial.metrics {
+                tx.execute(
+                    "INSERT INTO trial_metrics(trial, name, value) VALUES (?1, ?2, ?3)",
+                    params![id.to_hex(), name, value],
+                )
+                .map_err(|err| sql_err(err, "insert trial metric"))?;
+            }
+            Ok(id)
+        })
     }
 
     fn trials_of(&self, variant: &Hash) -> Result<Vec<StoredTrial>> {
@@ -91,24 +89,21 @@ impl TrialStore for Graph {
                 "rejection reason is empty",
             ));
         }
-        let conn = self.lock()?;
-        let tx = conn
-            .unchecked_transaction()
-            .map_err(|err| sql_err(err, "reject tx"))?;
-        let stored = load_variant(&tx, &variant.to_hex())?;
-        tx.execute(
-            "INSERT INTO rejections(variant, reason, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(variant) DO UPDATE SET reason = excluded.reason, created_at = excluded.created_at",
-            params![variant.to_hex(), reason, now],
-        )
-        .map_err(|err| sql_err(err, "reject"))?;
-        upsert_recall(
-            &tx,
-            &variant.to_hex(),
-            &stored.campaign,
-            &body_of(&stored.variant, Some(reason)),
-        )?;
-        tx.commit().map_err(|err| sql_err(err, "commit reject"))?;
-        Ok(())
+        self.write("reject", |tx| {
+            let stored = load_variant(tx, &variant.to_hex())?;
+            tx.execute(
+                "INSERT INTO rejections(variant, reason, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(variant) DO UPDATE SET reason = excluded.reason, created_at = excluded.created_at",
+                params![variant.to_hex(), reason, now],
+            )
+            .map_err(|err| sql_err(err, "reject"))?;
+            upsert_recall(
+                tx,
+                &variant.to_hex(),
+                &stored.campaign,
+                &body_of(&stored.variant, Some(reason)),
+            )?;
+            Ok(())
+        })
     }
 
     fn rejection_of(&self, variant: &Hash) -> Result<Option<String>> {
