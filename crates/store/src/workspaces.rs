@@ -8,13 +8,14 @@ use crate::graph::Graph;
 
 impl WorkspaceRegistry for Graph {
     fn register(&self, variant: &Hash, path: &Path) -> Result<()> {
-        let conn = self.lock()?;
-        conn.execute(
-            "INSERT INTO workspaces(variant, path) VALUES (?1, ?2) ON CONFLICT(variant) DO UPDATE SET path = excluded.path",
-            params![variant.to_hex(), path.to_string_lossy().to_string()],
-        )
-        .map_err(|err| sql_err(err, "register workspace"))?;
-        Ok(())
+        self.write("register workspace", |tx| {
+            tx.execute(
+                "INSERT INTO workspaces(variant, path) VALUES (?1, ?2) ON CONFLICT(variant) DO UPDATE SET path = excluded.path",
+                params![variant.to_hex(), path.to_string_lossy().to_string()],
+            )
+            .map_err(|err| sql_err(err, "register workspace"))?;
+            Ok(())
+        })
     }
 
     fn find(&self, variant: &Hash) -> Result<Option<PathBuf>> {

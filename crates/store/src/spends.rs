@@ -16,13 +16,14 @@ impl SpendStore for Graph {
         let tokens = i64::try_from(tokens).map_err(|_| {
             acvc_domain::coded(&acvc_domain::INVALID_INPUT, "token count is too large")
         })?;
-        let conn = self.lock()?;
-        conn.execute(
-            "INSERT INTO spends(campaign, agent, tokens, note, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![campaign, agent, tokens, note, now],
-        )
-        .map_err(|err| sql_err(err, "insert spend").ctx("campaign", campaign))?;
-        Ok(())
+        self.write("insert spend", |tx| {
+            tx.execute(
+                "INSERT INTO spends(campaign, agent, tokens, note, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![campaign, agent, tokens, note, now],
+            )
+            .map_err(|err| sql_err(err, "insert spend").ctx("campaign", campaign))?;
+            Ok(())
+        })
     }
 
     fn spends_of(&self, campaign: &str) -> Result<Vec<Spend>> {

@@ -1,5 +1,6 @@
 //! Driven adapters: object log, SQLite, filesystem, and git.
 
+mod busy;
 mod campaigns;
 mod checkout;
 mod clock;

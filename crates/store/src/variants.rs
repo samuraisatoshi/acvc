@@ -9,66 +9,63 @@ impl VariantStore for Graph {
     fn insert_variant(&self, campaign: &str, variant: &Variant, now: i64) -> Result<Hash> {
         variant.validate()?;
         let id = variant.id()?;
-        let conn = self.lock()?;
-        let tx = conn
-            .unchecked_transaction()
-            .map_err(|err| sql_err(err, "variant tx"))?;
-        if let Some(existing) = campaign_of(&tx, &id)? {
-            if existing != campaign {
-                return Err(acvc_domain::coded(
-                    &acvc_domain::CONFLICT,
-                    "variant belongs to another campaign",
-                )
-                .ctx("variant", id.to_hex())
-                .ctx("campaign", existing));
+        self.write("insert variant", |tx| {
+            if let Some(existing) = campaign_of(tx, &id)? {
+                if existing != campaign {
+                    return Err(acvc_domain::coded(
+                        &acvc_domain::CONFLICT,
+                        "variant belongs to another campaign",
+                    )
+                    .ctx("variant", id.to_hex())
+                    .ctx("campaign", existing));
+                }
+                return Ok(id);
             }
-            return Ok(id);
-        }
-        let found: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM campaigns WHERE name = ?1",
-                [campaign],
-                |row| row.get(0),
-            )
-            .map_err(|err| sql_err(err, "campaign lookup"))?;
-        if found == 0 {
-            return Err(
-                acvc_domain::coded(&acvc_domain::CAMPAIGN_NOT_FOUND, "campaign not found")
-                    .ctx("campaign", campaign),
-            );
-        }
-        tx.execute(
-            "INSERT INTO variants(id, campaign, tree, edge, claim, intent, agent, created_at, revises) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            params![
-                id.to_hex(),
-                campaign,
-                variant.tree.to_hex(),
-                variant.edge as u8 as i64,
-                variant.premise.claim,
-                variant.intent,
-                variant.agent,
-                now,
-                variant.premise.revises.map(|hash| hash.to_hex()),
-            ],
-        )
-        .map_err(|err| sql_err(err, "insert variant"))?;
-        for (ord, parent) in variant.parents.iter().enumerate() {
+            let found: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM campaigns WHERE name = ?1",
+                    [campaign],
+                    |row| row.get(0),
+                )
+                .map_err(|err| sql_err(err, "campaign lookup"))?;
+            if found == 0 {
+                return Err(
+                    acvc_domain::coded(&acvc_domain::CAMPAIGN_NOT_FOUND, "campaign not found")
+                        .ctx("campaign", campaign),
+                );
+            }
             tx.execute(
-                "INSERT INTO parents(variant, ord, parent) VALUES (?1, ?2, ?3)",
-                params![id.to_hex(), ord as i64, parent.to_hex()],
+                "INSERT INTO variants(id, campaign, tree, edge, claim, intent, agent, created_at, revises) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![
+                    id.to_hex(),
+                    campaign,
+                    variant.tree.to_hex(),
+                    variant.edge as u8 as i64,
+                    variant.premise.claim,
+                    variant.intent,
+                    variant.agent,
+                    now,
+                    variant.premise.revises.map(|hash| hash.to_hex()),
+                ],
             )
-            .map_err(|err| sql_err(err, "insert parent"))?;
-        }
-        for (ord, assumption) in variant.premise.assumptions.iter().enumerate() {
-            tx.execute(
-                "INSERT INTO assumptions(variant, ord, text) VALUES (?1, ?2, ?3)",
-                params![id.to_hex(), ord as i64, assumption],
-            )
-            .map_err(|err| sql_err(err, "insert assumption"))?;
-        }
-        upsert_recall(&tx, &id.to_hex(), campaign, &body_of(variant, None))?;
-        tx.commit().map_err(|err| sql_err(err, "commit variant"))?;
-        Ok(id)
+            .map_err(|err| sql_err(err, "insert variant"))?;
+            for (ord, parent) in variant.parents.iter().enumerate() {
+                tx.execute(
+                    "INSERT INTO parents(variant, ord, parent) VALUES (?1, ?2, ?3)",
+                    params![id.to_hex(), ord as i64, parent.to_hex()],
+                )
+                .map_err(|err| sql_err(err, "insert parent"))?;
+            }
+            for (ord, assumption) in variant.premise.assumptions.iter().enumerate() {
+                tx.execute(
+                    "INSERT INTO assumptions(variant, ord, text) VALUES (?1, ?2, ?3)",
+                    params![id.to_hex(), ord as i64, assumption],
+                )
+                .map_err(|err| sql_err(err, "insert assumption"))?;
+            }
+            upsert_recall(tx, &id.to_hex(), campaign, &body_of(variant, None))?;
+            Ok(id)
+        })
     }
 
     fn get_variant(&self, id: &Hash) -> Result<StoredVariant> {
