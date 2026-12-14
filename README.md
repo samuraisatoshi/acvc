@@ -201,6 +201,8 @@ acvc --format text score --key series-1 --variant <series> --metric residual=4.0
 
 Every `score` carries a `--key` of your choosing (1 to 128 characters from `A-Za-z0-9._:-`). One key stands for one attempt: if a call times out, send it again with the same key and the same numbers. The answer says `duplicate: true` and nothing new is written. The same key with other numbers fails with `idempotency_conflict`.
 
+A store written by 0.1.2 may hold a trial scored as `-0.0`, whose id no longer matched its numbers. The next read of that variant repairs it on its own, with no command to run. The trial keeps its numbers and its time. If another trial already holds the repaired id and is identical, the two become one. A trial that fails the check for any other reason is never touched and still fails with `integrity_failure`.
+
 Simpson beats the trapezoid rule on both numbers, so the trapezoid attempt drops off the list of what still competes. Simpson and the series both stay: Simpson uses fewer evaluations, the series has the smaller error. Neither one wins on both numbers.
 
 ```bash

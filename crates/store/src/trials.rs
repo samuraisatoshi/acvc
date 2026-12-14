@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use acvc_domain::{
     Hash, IdemKey, KeyedInsert, Result, StoredTrial, Trial, TrialStore, metrics_digest,
 };
@@ -7,6 +5,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::error::sql_err;
 use crate::graph::Graph;
+use crate::legacy::{Row, metrics_of, nonce_from, rows_of};
 use crate::recall::{body_of, upsert_recall};
 use crate::variants::load_variant;
 
@@ -62,27 +61,14 @@ impl TrialStore for Graph {
         })
     }
 
+    // A legacy -0.0 trial mends here, in one write; healthy reads never take the lock.
     fn trials_of(&self, variant: &Hash) -> Result<Vec<StoredTrial>> {
-        let conn = self.lock()?;
-        let mut stmt = conn
-            .prepare("SELECT id, nonce, created_at FROM trials WHERE variant = ?1 ORDER BY created_at DESC, id DESC")
-            .map_err(|err| sql_err(err, "trials"))?;
-        let rows = stmt
-            .query_map([variant.to_hex()], |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                ))
-            })
-            .map_err(|err| sql_err(err, "trials"))?;
-        let header: Vec<(String, i64, i64)> = rows
-            .collect::<rusqlite::Result<_>>()
-            .map_err(|err| sql_err(err, "trials"))?;
-        header
-            .into_iter()
-            .map(|(id, nonce, created_at)| load_trial(&conn, variant, &id, nonce, created_at))
-            .collect()
+        let mut rows = rows_of(&*self.lock()?, variant)?;
+        if rows.iter().any(Row::is_legacy) {
+            self.mend_legacy_trials(variant)?;
+            rows = rows_of(&*self.lock()?, variant)?;
+        }
+        rows.into_iter().map(Row::checked).collect()
     }
 
     fn reject(&self, variant: &Hash, reason: &str, now: i64) -> Result<()> {
@@ -194,32 +180,14 @@ fn load_trial(
     nonce: i64,
     created_at: i64,
 ) -> Result<StoredTrial> {
-    let nonce = u64::try_from(nonce).map_err(|_| {
-        acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "stored nonce is negative")
-            .ctx("trial", id)
-    })?;
-    let mut stmt = conn
-        .prepare("SELECT name, value FROM trial_metrics WHERE trial = ?1 ORDER BY name")
-        .map_err(|err| sql_err(err, "trial metrics"))?;
-    let rows = stmt
-        .query_map([id], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, f64>(1)?))
-        })
-        .map_err(|err| sql_err(err, "trial metrics"))?;
-    let pairs: Vec<(String, f64)> = rows
-        .collect::<rusqlite::Result<_>>()
-        .map_err(|err| sql_err(err, "trial metrics"))?;
-    let trial = Trial {
-        variant: *variant,
-        nonce,
-        metrics: pairs.into_iter().collect::<BTreeMap<_, _>>(),
-    };
-    if trial.id().to_hex() != id {
-        return Err(acvc_domain::coded(
-            &acvc_domain::INTEGRITY_FAILURE,
-            "stored trial id does not match canonical id",
-        )
-        .ctx("trial", id));
+    Row {
+        trial: Trial {
+            variant: *variant,
+            nonce: nonce_from(nonce, id)?,
+            metrics: metrics_of(conn, id)?,
+        },
+        id: id.to_string(),
+        created_at,
     }
-    Ok(StoredTrial { trial, created_at })
+    .checked()
 }

@@ -201,6 +201,8 @@ acvc --format text score --key serie-1 --variant <serie> --metric residual=4.0e-
 
 Todo `score` leva um `--key` à sua escolha (1 a 128 caracteres de `A-Za-z0-9._:-`). Uma chave representa uma tentativa: se uma chamada expirar, envie de novo com a mesma chave e os mesmos números. A resposta diz `duplicate: true` e nada novo é gravado. A mesma chave com outros números falha com `idempotency_conflict`.
 
+Um store gravado pela 0.1.2 pode guardar um trial medido como `-0.0`, cujo id deixou de bater com os números. A próxima leitura dessa variante o repara sozinha, sem comando a rodar. O trial mantém seus números e seu horário. Se outro trial idêntico já ocupa o id reparado, os dois viram um só. Um trial que falha na checagem por qualquer outro motivo nunca é tocado e continua falhando com `integrity_failure`.
+
 Simpson vence o trapézio nos dois números, então a tentativa do trapézio sai da lista do que ainda compete. Simpson e a série permanecem: Simpson usa menos avaliações, a série tem o erro menor. Nenhum dos dois vence nos dois números.
 
 ```bash
