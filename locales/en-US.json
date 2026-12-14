@@ -205,5 +205,7 @@
   "promoted_forced": "Forced past a hypothesis that was {status}. Reason: {reason}",
   "promotion": "Promoted to {dest}. Status then: {status}.",
   "promotion_forced": "Promoted to {dest} by force. Status then: {status}. Reason: {reason}",
-  "promotion_pending": "Promotion to {dest} started and did not finish; promote again to finish it."
+  "promotion_pending": "Promotion to {dest} started and did not finish; promote again to finish it.",
+  "warn_shared_network": "This store is on a network folder ({detail}): {path}. File locks and SQLite can lose writes there. Keep .acvc on a local disk.",
+  "warn_shared_synced": "This store is in a synced folder ({detail}): {path}. The sync client can copy .acvc half-written and lose data. Keep it on a local disk or exclude .acvc from the sync."
 }

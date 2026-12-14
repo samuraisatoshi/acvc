@@ -71,6 +71,8 @@ O padrão é JSON. `lang` é o idioma (`en-US` quando a língua falta ou é desc
 
 O trabalho passa pelo mesmo binário. `seed`, `record`, `score`, `frontier`, `why`, `recall`, `compare`, `reject` e `promote` são os verbos. Não abra `.acvc/graph.sqlite`, o log nem o pack. No JSON, leia o campo `status`. Os quatro valores continuam `on_frontier`, `superseded`, `rejected` e `unmeasured`. A frase traduzida é para uma pessoa.
 
+Mantenha `.acvc/` em disco local. Um store em pasta de rede, ou em Dropbox, OneDrive, iCloud Drive ou pasta sincronizada parecida, faz todo comando acrescentar um item em `warnings` com `code` `shared_folder`; resultado em lista mantém o formato e o aviso vai para stderr. Processos na mesma máquina tomam uma trava de arquivo no log de objetos e esperam um tempo limitado, depois falham com `store_busy`. O log de objetos da 0.1.2 é atualizado na primeira escrita e a 0.1.2 passa a recusar o store; não misture a 0.1.2 com binários novos no mesmo store.
+
 ### MCP
 
 `acvc mcp` fala MCP em stdio. Ele não abre o armazenamento. Cada ferramenta sobe o binário `acvc` de novo e devolve a saída desse processo.

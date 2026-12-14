@@ -13,9 +13,21 @@ use serde_json::{Value, json};
 use crate::args::Format;
 
 pub fn emit(format: Format, value: Value, text: String) {
+    let warnings = crate::notes::take();
     match format {
-        Format::Json => println!("{value}"),
-        Format::Text => println!("{text}"),
+        Format::Json => {
+            let (value, aside) = crate::notes::attach(value, &warnings);
+            println!("{value}");
+            if let Some(aside) = aside {
+                eprintln!("{aside}");
+            }
+        }
+        Format::Text => {
+            println!("{text}");
+            for warning in &warnings {
+                println!("{}", crate::notes::line(warning));
+            }
+        }
     }
 }
 

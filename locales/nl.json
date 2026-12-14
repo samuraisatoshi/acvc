@@ -199,5 +199,7 @@
   "promoted_forced": "Geforceerd bij een hypothese die {status} was. Reden: {reason}",
   "promotion": "Gepromoveerd naar {dest}. Toen: {status}.",
   "promotion_forced": "Met geweld gepromoveerd naar {dest}. Toen: {status}. Reden: {reason}",
-  "promotion_pending": "De promotie naar {dest} is begonnen en niet afgerond; promoveer opnieuw om haar af te maken."
+  "promotion_pending": "De promotie naar {dest} is begonnen en niet afgerond; promoveer opnieuw om haar af te maken.",
+  "warn_shared_network": "Deze store staat op een netwerkmap ({detail}): {path}. Bestandsvergrendeling en SQLite kunnen daar schrijfacties verliezen. Houd .acvc op een lokale schijf.",
+  "warn_shared_synced": "Deze store staat in een gesynchroniseerde map ({detail}): {path}. De synchronisatieclient kan .acvc half geschreven kopiëren en data verliezen. Houd het op een lokale schijf of sluit .acvc uit van de synchronisatie."
 }

@@ -13,15 +13,18 @@ use rusqlite::params;
 
 use crate::db::meta_set;
 use crate::error::{io_err, sql_err};
-use crate::objects::{self, Located, Objects};
+use crate::logfile;
+use crate::objects::{Located, Objects};
+use crate::objlock::Mode;
 
 const PACK_HEADER: &[u8; 8] = b"ACVCPAK1";
-const LOG_HEADER: &[u8; 8] = b"ACVCLOG1";
+use crate::logfile::HEADER as LOG_HEADER;
 const RECORD_HEAD: u64 = 32 + 1 + 8 + 8;
 
 impl Objects {
     pub(crate) fn pack_blobs(&self) -> Result<PackReport> {
         let _gate = self.lock_gate()?;
+        let _held = self.lock_file(Mode::Exclusive)?;
         let report = self.append_cold_blobs()?;
         self.rewrite_hot_log()?;
         self.reconcile_locked()?;
@@ -82,7 +85,7 @@ impl Objects {
                 mark_packed(&self.db, &hash, row.offset, row.len, row.clen)?;
                 continue;
             }
-            let (kind, payload) = objects::read_record(&self.log_path(), offset, len)?;
+            let (kind, payload) = logfile::read_record(&self.log_path(), offset, len)?;
             if kind != 0 || Hash::blob(&payload) != hash {
                 return Err(acvc_domain::coded(
                     &acvc_domain::INTEGRITY_FAILURE,
@@ -135,7 +138,7 @@ impl Objects {
         out.write_all(LOG_HEADER)
             .map_err(|err| io_err(err, "write log", &next))?;
         for (hex, offset, len, kind) in rows {
-            let (actual, payload) = objects::read_record(&self.log_path(), offset, len)?;
+            let (actual, payload) = logfile::read_record(&self.log_path(), offset, len)?;
             if actual != kind {
                 return Err(acvc_domain::coded(
                     &acvc_domain::INTEGRITY_FAILURE,
@@ -355,7 +358,7 @@ fn index_log(path: &Path) -> Result<BTreeMap<Hash, Indexed>> {
         .len();
     let mut pos = LOG_HEADER.len() as u64;
     while pos < file_len {
-        let (kind, payload) = objects::read_record(path, pos, {
+        let (kind, payload) = logfile::read_record(path, pos, {
             let mut file = File::open(path).map_err(|err| io_err(err, "open log", path))?;
             file.seek(SeekFrom::Start(pos + 1))
                 .map_err(|err| io_err(err, "seek log", path))?;

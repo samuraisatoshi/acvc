@@ -199,5 +199,7 @@
   "promoted_forced": "Forcé malgré une hypothèse qui était {status}. Motif : {reason}",
   "promotion": "Promue vers {dest}. État à ce moment : {status}.",
   "promotion_forced": "Promue vers {dest} de force. État à ce moment : {status}. Motif : {reason}",
-  "promotion_pending": "La promotion vers {dest} a commencé sans finir ; promouvez à nouveau pour la terminer."
+  "promotion_pending": "La promotion vers {dest} a commencé sans finir ; promouvez à nouveau pour la terminer.",
+  "warn_shared_network": "Ce store est sur un dossier réseau ({detail}) : {path}. Les verrous de fichier et SQLite peuvent y perdre des écritures. Gardez .acvc sur un disque local.",
+  "warn_shared_synced": "Ce store est dans un dossier synchronisé ({detail}) : {path}. Le client de synchronisation peut copier .acvc à moitié écrit et perdre des données. Gardez-le sur un disque local ou excluez .acvc de la synchronisation."
 }

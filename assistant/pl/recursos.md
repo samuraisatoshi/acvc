@@ -29,6 +29,8 @@ Tekst, który widzi człowiek, idzie za językiem komputera (`LC_ALL`, potem `LC
 
 Magazyn to `.acvc/` w katalogu `--repo`: dziennik tylko dopisywany, pack i SQLite. Zasiany folder trzyma `.acvc-workspace` i `.acvc-index`.
 
+Trzymaj `.acvc/` na dysku lokalnym. Store w folderze sieciowym albo w Dropbox, OneDrive, iCloud Drive lub podobnym folderze synchronizowanym sprawia, że każde polecenie dodaje element do `warnings` z `code` `shared_folder`; wynik w postaci listy zachowuje kształt, a ostrzeżenie idzie na stderr. Procesy na jednej maszynie biorą blokadę pliku na logu obiektów i czekają ograniczony czas, potem kończą się błędem `store_busy`. Log obiektów z 0.1.2 jest aktualizowany przy pierwszym zapisie, a 0.1.2 potem odrzuca store; nie mieszaj 0.1.2 z nowszymi plikami binarnymi w jednym store.
+
 Skan nie czyta `.gitignore`. Pomija `.git`, `.acvc`, `target`, `node_modules`, `.build` i `DerivedData`. `.acvcignore` w korzeniu zasianego folderu wymienia względne prefiksy; ten plik nie wchodzi do hasha. Symlink podczas skanu jest błędem. Hardlink jest zabroniony.
 
 ## Polecenia
