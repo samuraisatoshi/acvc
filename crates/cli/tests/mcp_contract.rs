@@ -201,20 +201,128 @@ fn read_tools_are_read_only_and_write_tools_are_not() {
         assert_eq!(hint(remote, "openWorldHint"), true, "{remote}");
     }
     assert_eq!(hint("promote", "destructiveHint"), true);
+    assert_eq!(hint("reject", "destructiveHint"), true);
+    assert_eq!(hint("score", "idempotentHint"), true);
+    let score = tools.iter().find(|tool| tool["name"] == "score").unwrap();
+    assert!(score["description"].as_str().unwrap().contains("`key`"));
     assert_eq!(hint("frontier", "openWorldHint"), false);
+}
+
+/// The part of JSON Schema the output schemas use: type, enum, const, required, properties, items, anyOf.
+fn violations(schema: &Value, value: &Value, at: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    if let Some(options) = schema["anyOf"].as_array() {
+        if options
+            .iter()
+            .all(|option| !violations(option, value, at).is_empty())
+        {
+            found.push(format!("{at}: matches none of anyOf"));
+        }
+        return found;
+    }
+    let kinds: Vec<&str> = match &schema["type"] {
+        Value::String(kind) => vec![kind.as_str()],
+        Value::Array(kinds) => kinds.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    };
+    let fits = |kind: &&str| match *kind {
+        "object" => value.is_object(),
+        "array" => value.is_array(),
+        "string" => value.is_string(),
+        "boolean" => value.is_boolean(),
+        "integer" => value.is_i64() || value.is_u64(),
+        "number" => value.is_number(),
+        "null" => value.is_null(),
+        other => panic!("{at}: the test does not know type {other}"),
+    };
+    if !kinds.is_empty() && !kinds.iter().any(fits) {
+        found.push(format!("{at}: not {kinds:?}: {value}"));
+        return found;
+    }
+    if let Some(choices) = schema["enum"].as_array()
+        && !choices.contains(value)
+    {
+        found.push(format!("{at}: {value} is not one of {choices:?}"));
+    }
+    if let Some(only) = schema.get("const")
+        && only != value
+    {
+        found.push(format!("{at}: {value} is not {only}"));
+    }
+    if let Some(object) = value.as_object() {
+        for key in schema["required"].as_array().into_iter().flatten() {
+            let key = key.as_str().unwrap();
+            if !object.contains_key(key) {
+                found.push(format!("{at}: lacks {key}"));
+            }
+        }
+        for (key, inner) in schema["properties"].as_object().into_iter().flatten() {
+            if let Some(child) = object.get(key) {
+                found.extend(violations(inner, child, &format!("{at}.{key}")));
+            }
+        }
+        if let Some(each) = schema.get("additionalProperties").filter(|v| v.is_object()) {
+            for (key, child) in object {
+                found.extend(violations(each, child, &format!("{at}.{key}")));
+            }
+        }
+    }
+    if let (Some(items), Some(each)) = (value.as_array(), schema.get("items")) {
+        for (n, item) in items.iter().enumerate() {
+            found.extend(violations(each, item, &format!("{at}[{n}]")));
+        }
+    }
+    found
+}
+
+/// A campaign with two measured hypotheses, so every read tool has something to say.
+fn measured(client: &mut Client, name: &str) -> (PathBuf, String, String) {
+    let (repo, first) = seeded(client, name);
+    let work = repo.parent().unwrap().join("work");
+    std::fs::write(work.join("a.txt"), "changed").unwrap();
+    let recorded = client.call(
+        "record",
+        json!({"repo": repo, "workspace": work, "premise": "a change is faster"}),
+    );
+    let second = ok(&recorded)["structuredContent"]["variant"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    for (variant, key, value) in [(&first, "k1", "1"), (&second, "k2", "2")] {
+        ok(&client.call(
+            "score",
+            json!({"repo": repo, "variant": variant, "key": key, "metrics": [format!("speed={value}")]}),
+        ));
+    }
+    ok(&client.call(
+        "spend",
+        json!({"repo": repo, "tokens": 120, "campaign": "engine"}),
+    ));
+    (repo, first, second)
 }
 
 #[test]
 fn read_tools_publish_an_output_schema_that_the_result_satisfies() {
     let mut client = Client::spawn();
-    let (repo, variant) = seeded(&mut client, "mcp-contract-output");
+    let (repo, first, second) = measured(&mut client, "mcp-contract-output");
     let tools = client.tools();
     let calls = [
         ("campaign_list", json!({"repo": repo})),
         ("frontier", json!({"repo": repo})),
         ("context", json!({"repo": repo})),
-        ("why", json!({"repo": repo, "variant": variant})),
-        ("recall", json!({"repo": repo, "query": "engine"})),
+        ("context", json!({"repo": repo, "view": "tree"})),
+        ("context", json!({"repo": repo, "view": "full"})),
+        ("why", json!({"repo": repo, "variant": first})),
+        ("why", json!({"repo": repo, "variants": [first, second]})),
+        ("recall", json!({"repo": repo, "query": "faster"})),
+        (
+            "compare",
+            json!({"repo": repo, "left": first, "right": second}),
+        ),
+        (
+            "spend",
+            json!({"repo": repo, "tokens": 5, "campaign": "engine"}),
+        ),
     ];
     for (name, arguments) in calls {
         let schema = &tools.iter().find(|tool| tool["name"] == name).unwrap()["outputSchema"];
@@ -222,23 +330,47 @@ fn read_tools_publish_an_output_schema_that_the_result_satisfies() {
             schema["type"], "object",
             "{name} has no object output schema"
         );
-        let reply = client.call(name, arguments);
+        let reply = client.call(name, arguments.clone());
         let structured = &ok(&reply)["structuredContent"];
-        assert!(structured.is_object(), "{name}: {reply}");
         let text: Value =
             serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
         assert_eq!(
             &text, structured,
             "{name}: text and structured content differ"
         );
-        if let Some(required) = schema["required"].as_array() {
-            for key in required {
-                assert!(
-                    structured.get(key.as_str().unwrap()).is_some(),
-                    "{name} lacks {key}"
-                );
-            }
-        }
+        let broken = violations(schema, structured, name);
+        assert!(
+            broken.is_empty(),
+            "{name} {arguments}: {broken:#?}\n{structured}"
+        );
+    }
+}
+
+#[test]
+fn every_successful_call_carries_structured_content_equal_to_its_text() {
+    let mut client = Client::spawn();
+    let (repo, first, _) = measured(&mut client, "mcp-contract-equal");
+    let calls = [
+        (
+            "status",
+            json!({"repo": repo, "workspace": repo.parent().unwrap().join("work")}),
+        ),
+        ("guide", json!({"repo": repo})),
+        (
+            "reject",
+            json!({"repo": repo, "variant": first, "reason": "slower than the change"}),
+        ),
+        (
+            "score",
+            json!({"repo": repo, "variant": first, "key": "k9", "metrics": ["speed=1"]}),
+        ),
+    ];
+    for (name, arguments) in calls {
+        let reply = client.call(name, arguments);
+        let structured = &ok(&reply)["structuredContent"];
+        let text: Value =
+            serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(&text, structured, "{name}");
     }
 }
 
@@ -319,4 +451,22 @@ fn a_failed_call_has_no_structured_content() {
         reply["result"].get("structuredContent").is_none(),
         "{reply}"
     );
+}
+
+#[test]
+fn the_validator_of_these_tests_rejects_what_it_should() {
+    let schema = json!({"type": "object", "required": ["a"], "properties": {
+        "a": {"type": "integer"}, "b": {"type": "string", "enum": ["x"]},
+        "c": {"type": "array", "items": {"type": "string"}}}});
+    assert!(violations(&schema, &json!({"a": 1, "b": "x", "c": ["s"]}), "t").is_empty());
+    for bad in [
+        json!({}),
+        json!({"a": "1"}),
+        json!({"a": 1, "b": "y"}),
+        json!({"a": 1, "c": [1]}),
+    ] {
+        assert!(!violations(&schema, &bad, "t").is_empty(), "{bad}");
+    }
+    let either = json!({"anyOf": [{"type": "string"}, {"type": "integer"}]});
+    assert!(violations(&either, &json!(true), "t").len() == 1);
 }
