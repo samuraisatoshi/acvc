@@ -18,6 +18,7 @@ pub enum ErrorCode {
     AlreadyExists,
     InvalidInput,
     Conflict,
+    IdempotencyConflict,
     IntegrityFailure,
     IoFailure,
     StoreSql,
@@ -30,7 +31,7 @@ pub enum ErrorCode {
 }
 
 impl ErrorCode {
-    pub const ALL: [ErrorCode; 21] = [
+    pub const ALL: [ErrorCode; 22] = [
         ErrorCode::UnknownMethod,
         ErrorCode::UnknownTool,
         ErrorCode::InvalidRequest,
@@ -43,6 +44,7 @@ impl ErrorCode {
         ErrorCode::AlreadyExists,
         ErrorCode::InvalidInput,
         ErrorCode::Conflict,
+        ErrorCode::IdempotencyConflict,
         ErrorCode::IntegrityFailure,
         ErrorCode::IoFailure,
         ErrorCode::StoreSql,
@@ -68,6 +70,7 @@ impl ErrorCode {
             ErrorCode::AlreadyExists => "already_exists",
             ErrorCode::InvalidInput => "invalid_input",
             ErrorCode::Conflict => "conflict",
+            ErrorCode::IdempotencyConflict => "idempotency_conflict",
             ErrorCode::IntegrityFailure => "integrity_failure",
             ErrorCode::IoFailure => "io_failure",
             ErrorCode::StoreSql => "store_sql",
@@ -111,6 +114,9 @@ impl ErrorCode {
             ErrorCode::InvalidInput => "Fix the argument named in the context and send it again.",
             ErrorCode::Conflict => {
                 "The current state refuses this request; read it with acvc status or acvc frontier, then change the request."
+            }
+            ErrorCode::IdempotencyConflict => {
+                "This key already holds other metrics for this hypothesis. Send the original metrics to read them back, or use a new key for a new measurement."
             }
             ErrorCode::IntegrityFailure => {
                 "Stored data does not match its hash or format. Do not retry; keep the repo unchanged and report the context."
@@ -161,6 +167,7 @@ pub const VARIANT_NOT_FOUND: ErrorCode = ErrorCode::VariantNotFound;
 pub const ALREADY_EXISTS: ErrorCode = ErrorCode::AlreadyExists;
 pub const INVALID_INPUT: ErrorCode = ErrorCode::InvalidInput;
 pub const CONFLICT: ErrorCode = ErrorCode::Conflict;
+pub const IDEMPOTENCY_CONFLICT: ErrorCode = ErrorCode::IdempotencyConflict;
 pub const INTEGRITY_FAILURE: ErrorCode = ErrorCode::IntegrityFailure;
 pub const IO_FAILURE: ErrorCode = ErrorCode::IoFailure;
 pub const STORE_SQL: ErrorCode = ErrorCode::StoreSql;
