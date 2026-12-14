@@ -19,7 +19,9 @@ mod pareto;
 mod plan;
 mod ports;
 mod premise;
+mod promotion;
 mod spend;
+mod standing;
 mod status;
 mod tree;
 mod trial;
@@ -29,11 +31,11 @@ pub use campaign::{Direction, MetricSpec, validate_campaign_name, validate_schem
 pub use diff::{TreeDiff, diff_trees};
 pub use error::{Error, Result};
 pub use error_code::{
-    ALREADY_EXISTS, CAMPAIGN_NOT_FOUND, CATALOG, CONFLICT, ErrorCode, GIT_FAILURE,
+    ALREADY_EXISTS, CAMPAIGN_NOT_FOUND, CATALOG, CONFLICT, ErrorCode, FORCE_DENIED, GIT_FAILURE,
     IDEMPOTENCY_CONFLICT, INTEGRITY_FAILURE, INTERNAL, INVALID_ARGUMENTS, INVALID_INPUT,
-    INVALID_REQUEST, INVALID_USAGE, IO_FAILURE, NETWORK_FAILURE, NOT_FOUND, PROTOCOL_VIOLATION,
-    REMOTE_REFUSED, REPO_NOT_FOUND, STORE_BUSY, STORE_SQL, UNKNOWN_METHOD, UNKNOWN_TOOL,
-    VARIANT_NOT_FOUND, coded, lookup,
+    INVALID_REQUEST, INVALID_USAGE, IO_FAILURE, NETWORK_FAILURE, NOT_FOUND, NOT_ON_FRONTIER,
+    PROTOCOL_VIOLATION, REMOTE_REFUSED, REPO_NOT_FOUND, STORE_BUSY, STORE_SQL, UNKNOWN_METHOD,
+    UNKNOWN_TOOL, VARIANT_NOT_FOUND, coded, lookup,
 };
 pub use exchange::missing_hashes;
 pub use hash::Hash;
@@ -50,7 +52,11 @@ pub use ports::{
     ObjectStore, PackReport, RecallStore, SpendStore, TrialStore, VariantStore, WorkspaceRegistry,
 };
 pub use premise::Premise;
+pub use promotion::{
+    Begun, DestKind, Phase, PromotionKey, PromotionRequest, PromotionStore, PromotionView,
+};
 pub use spend::Spend;
+pub use standing::{Contender, Standing, standing, undominated_complete};
 pub use status::{ON_FRONTIER, REJECTED, SUPERSEDED, UNMEASURED};
 pub use tree::{
     EXEC_MODE, EntryKind, FILE_MODE, TREE_MODE, TreeEntry, TreeFile, canonical_tree, decode_tree,

@@ -193,5 +193,11 @@
   "after_named": "Ce qui est venu ensuite : {names}",
   "assistant_pack": "Le contrat pour un autre agent sort de `acvc assistant`, dans la langue de cet ordinateur. Un agent qui a le MCP d'ASB envoie le tableau documents à rag.index, puis cherche avec rag.search.",
   "assistant_index": "Si cette session a le MCP d'ASB, envoyez le tableau documents à rag.index une fois. La recherche suivante utilise rag.search.",
-  "when_assistant": "Renvoie le contrat opérationnel dans la langue de cet ordinateur, prêt pour rag.index."
+  "when_assistant": "Renvoie le contrat opérationnel dans la langue de cet ordinateur, prêt pour rag.index.",
+  "promoted": "{files} fichiers promus vers {dest}.",
+  "promoted_already": "Déjà promue vers {dest} ; rien n'a changé.",
+  "promoted_forced": "Forcé malgré une hypothèse qui était {status}. Motif : {reason}",
+  "promotion": "Promue vers {dest}. État à ce moment : {status}.",
+  "promotion_forced": "Promue vers {dest} de force. État à ce moment : {status}. Motif : {reason}",
+  "promotion_pending": "La promotion vers {dest} a commencé sans finir ; promouvez à nouveau pour la terminer."
 }

@@ -136,7 +136,7 @@ fn agent_loop_scores_variants_without_rewriting_siblings() {
             .any(|path| path == "a/one.txt")
     );
 
-    app.promote_dest(&faster.variant, &promoted).unwrap();
+    app.promote_dest(&faster.variant, &promoted, None).unwrap();
     assert_eq!(
         fs::read_to_string(promoted.join("a/one.txt")).unwrap(),
         "one-v1"
@@ -149,7 +149,7 @@ fn agent_loop_scores_variants_without_rewriting_siblings() {
             .unwrap()
             .success()
     );
-    app.promote_git(&faster.variant, &git_dest).unwrap();
+    app.promote_git(&faster.variant, &git_dest, None).unwrap();
     let log = Command::new("git")
         .arg("-C")
         .arg(&git_dest)

@@ -13,6 +13,7 @@ mod legacy;
 mod objects;
 mod open;
 mod pack;
+mod promotions;
 mod recall;
 mod recall_store;
 mod scan;

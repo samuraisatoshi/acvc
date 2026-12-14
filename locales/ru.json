@@ -193,5 +193,11 @@
   "after_named": "Что было потом: {names}",
   "assistant_pack": "Контракт для другого агента выдаёт `acvc assistant`, на языке этого компьютера. Агент с MCP ASB отправляет массив documents в rag.index, а потом ищет через rag.search.",
   "assistant_index": "Если в этой сессии есть MCP ASB, отправьте массив documents в rag.index один раз. Дальнейший поиск идёт через rag.search.",
-  "when_assistant": "Возвращает операционный контракт на языке этого компьютера, готовый для rag.index."
+  "when_assistant": "Возвращает операционный контракт на языке этого компьютера, готовый для rag.index.",
+  "promoted": "Перенесено файлов: {files}, в {dest}.",
+  "promoted_already": "Уже перенесена в {dest}; ничего не изменилось.",
+  "promoted_forced": "Принудительно, хотя гипотеза была: {status}. Причина: {reason}",
+  "promotion": "Перенесена в {dest}. Тогда: {status}.",
+  "promotion_forced": "Принудительно перенесена в {dest}. Тогда: {status}. Причина: {reason}",
+  "promotion_pending": "Перенос в {dest} начался и не завершился; повторите перенос, чтобы закончить."
 }

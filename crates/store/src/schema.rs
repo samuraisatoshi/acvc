@@ -97,4 +97,22 @@ CREATE TABLE IF NOT EXISTS spends (
   created_at INTEGER NOT NULL,
   FOREIGN KEY (campaign) REFERENCES campaigns(name)
 );
+CREATE TABLE IF NOT EXISTS promotions (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  variant TEXT NOT NULL,
+  dest TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('dir', 'git')),
+  phase TEXT NOT NULL CHECK (phase IN ('pending', 'commit', 'done')),
+  status TEXT,
+  forced INTEGER NOT NULL DEFAULT 0,
+  reason TEXT,
+  commit_id TEXT,
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (variant) REFERENCES variants(id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_promotions_phase ON promotions(variant, dest, kind, phase);
+CREATE TRIGGER IF NOT EXISTS promotions_no_update BEFORE UPDATE ON promotions
+BEGIN SELECT RAISE(ABORT, 'promotions are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS promotions_no_delete BEFORE DELETE ON promotions
+BEGIN SELECT RAISE(ABORT, 'promotions are append-only'); END;
 ";

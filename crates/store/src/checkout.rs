@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use acvc_domain::{CheckoutWrite, Result};
 use reflink_copy::reflink_or_copy;
@@ -25,6 +25,10 @@ impl CheckoutWrite for WorkspaceFs {
 
     fn create_dirs(&self, path: &Path) -> Result<()> {
         fs::create_dir_all(path).map_err(|err| io_err(err, "create", path))
+    }
+
+    fn canonical(&self, path: &Path) -> Result<PathBuf> {
+        fs::canonicalize(path).map_err(|err| io_err(err, "canonicalize", path))
     }
 
     fn place_reflink(&self, from: &Path, to: &Path, mode: u32) -> Result<()> {

@@ -40,7 +40,7 @@ Lectura, antes de actuar:
 - `context` — mapa de la campaña: problema, causas, agentes, interacciones, tokens, edad y ramificaciones.
 - `guide` — comandos más el mapa del repositorio abierto.
 - `frontier` — lo que todavía compite.
-- `why` — una hipótesis: causa, medición, quién la superó, padres e hijos.
+- `why` — una hipótesis: causa, medición, quién la superó, padres e hijos. Acepta varios ids y lista las promociones de cada uno.
 - `recall` — búsqueda por la premisa. Devuelve estado y padre. El acento entra en la búsqueda.
 - `compare` — dos hipótesis medidas: quién se queda y qué archivos cambiaron.
 - `file-diff` — el texto de un camino entre dos hipótesis.
@@ -57,7 +57,7 @@ Escritura:
 - `reject --reason "..."` — acto explícito. El motivo queda en el grafo.
 - `spend --tokens N` — libro aparte. No entra en el hash, no es métrica y no traba `record`. Cero tokens se rechaza.
 - `materialize` — copia la hipótesis a una carpeta.
-- `promote` — `--dest` materializa la variante ganadora en una carpeta; `--git` requiere un worktree de Git y crea un commit. Ningún modo hace merge ni elimina del destino rutas ausentes de la variante.
+- `promote` — `--dest` materializa la variante ganadora en una carpeta; `--git` requiere un worktree de Git y crea un commit. Ningún modo hace merge ni elimina del destino rutas ausentes de la variante. Solo se promueve una variante en la frontera; cualquier otra recibe `not_on_frontier`, con su estado y los ids de la frontera. `--force --reason <texto>` es una excepción humana que la política en `ACVC_FORCE_PROMOTE` (`deny` por defecto, `tty`, `allow`) puede rechazar con `force_denied`; el `promote` del MCP no tiene force. Repetir un promote al mismo destino devuelve `already_promoted`.
 - `pack` — compacta blobs fríos. No cambia la lectura de status ni de record.
 
 Visores, todos llaman al ejecutable:

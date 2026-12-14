@@ -6,6 +6,7 @@ mod assistant;
 mod consult;
 mod dispatch;
 mod error_body;
+mod force;
 mod guide;
 mod locate;
 mod mcp;
@@ -23,8 +24,8 @@ use std::sync::Arc;
 use acvc_app::{App, Ports};
 use acvc_domain::{
     BlobCache, CampaignStore, CheckoutWrite, Clock, DirectoryScan, GitPort, IO_FAILURE, IndexIo,
-    MarkerIo, ObjectStore, RecallStore, Result, SpendStore, TrialStore, VariantStore,
-    WorkspaceRegistry, coded,
+    MarkerIo, ObjectStore, PromotionStore, RecallStore, Result, SpendStore, TrialStore,
+    VariantStore, WorkspaceRegistry, coded,
 };
 use acvc_store::{
     GitProcess, Graph, Objects, Opened, SystemClock, WorkspaceFs, find_repo, init_repo, open_repo,
@@ -68,6 +69,7 @@ fn compose(opened: Opened) -> App {
     let campaigns: Arc<dyn CampaignStore> = graph.clone();
     let variants: Arc<dyn VariantStore> = graph.clone();
     let trials: Arc<dyn TrialStore> = graph.clone();
+    let promotions: Arc<dyn PromotionStore> = graph.clone();
     let spends: Arc<dyn SpendStore> = graph.clone();
     let recall: Arc<dyn RecallStore> = graph.clone();
     let workspaces: Arc<dyn WorkspaceRegistry> = graph;
@@ -84,6 +86,7 @@ fn compose(opened: Opened) -> App {
         campaigns,
         variants,
         trials,
+        promotions,
         spends,
         recall,
         workspaces,

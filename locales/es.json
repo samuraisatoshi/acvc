@@ -193,5 +193,11 @@
   "after_named": "Lo que vino después: {names}",
   "assistant_pack": "El contrato para otro agente sale de `acvc assistant`, en el idioma de este computador. Quien tiene el MCP de ASB envía el array documents a rag.index y después busca con rag.search.",
   "assistant_index": "Si esta sesión tiene el MCP de ASB, envíe el array documents a rag.index una vez. La búsqueda siguiente usa rag.search.",
-  "when_assistant": "Devuelve el contrato operacional en el idioma de este computador, listo para rag.index."
+  "when_assistant": "Devuelve el contrato operacional en el idioma de este computador, listo para rag.index.",
+  "promoted": "Promovidos {files} archivos a {dest}.",
+  "promoted_already": "Ya promovida a {dest}; nada cambió.",
+  "promoted_forced": "Forzado sobre una hipótesis que estaba {status}. Motivo: {reason}",
+  "promotion": "Promovida a {dest}. Estado en ese momento: {status}.",
+  "promotion_forced": "Promovida a {dest} por la fuerza. Estado en ese momento: {status}. Motivo: {reason}",
+  "promotion_pending": "La promoción a {dest} empezó y no terminó; promueve de nuevo para concluirla."
 }

@@ -40,7 +40,7 @@ Leitura, antes de agir:
 - `context` — mapa da campanha: problema, causas, agentes, interações, tokens, idade e ramificações.
 - `guide` — comandos mais o mapa do repositório aberto.
 - `frontier` — o que ainda compete.
-- `why` — uma hipótese: causa, medição, quem a superou, pais e filhos.
+- `why` — uma hipótese: causa, medição, quem a superou, pais e filhos. Aceita vários ids e lista as promoções de cada um.
 - `recall` — busca pela premissa. Devolve status e pai. Acento entra na busca.
 - `compare` — duas hipóteses medidas: quem fica e quais arquivos mudaram.
 - `file-diff` — o texto de um caminho entre duas hipóteses.
@@ -57,7 +57,7 @@ Escrita:
 - `reject --reason "..."` — ato explícito. O motivo fica no grafo.
 - `spend --tokens N` — livro à parte. Não entra no hash, não é métrica e não trava o `record`. Zero tokens é recusado.
 - `materialize` — copia a hipótese para uma pasta.
-- `promote` — `--dest` materializa a variante vencedora numa pasta; `--git` exige uma worktree Git e cria um commit. Nenhum modo faz merge nem remove do destino caminhos ausentes da variante.
+- `promote` — `--dest` materializa a variante vencedora numa pasta; `--git` exige uma worktree Git e cria um commit. Nenhum modo faz merge nem remove do destino caminhos ausentes da variante. Só uma variante na fronteira é promovida; qualquer outra recebe `not_on_frontier`, com o status e os ids da fronteira. `--force --reason <texto>` é um override humano que a política em `ACVC_FORCE_PROMOTE` (`deny` por padrão, `tty`, `allow`) pode recusar com `force_denied`; o `promote` do MCP não tem force. Repetir um promote para o mesmo destino devolve `already_promoted`.
 - `pack` — compacta blobs frios. Não muda a leitura de status nem de record.
 
 Visores, todos chamam o executável:

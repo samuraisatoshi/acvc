@@ -119,6 +119,8 @@ Se uma tentativa saiu da lista e você não a rejeitou, a leitura diz quem vence
 acvc --format text promote --variant <id> --git <checkout>
 ```
 
+`promote` recusa uma hipótese que não está na fronteira, nos dois modos. O erro `not_on_frontier` diz o status e lista até 20 ids da fronteira, e nada é escrito. Uma pessoa pode passar por cima com `--force --reason "<por quê>"`; o motivo é obrigatório e fica guardado junto com o status que foi superado (o `why` mostra). A variável de ambiente `ACVC_FORCE_PROMOTE` é a política: `deny` (o padrão), `tty` (só com terminal no stdin) ou `allow`; um override recusado falha com `force_denied`. O `promote` do MCP não tem force. Promover a mesma hipótese para o mesmo destino de novo devolve `already_promoted` e não escreve nada; se uma execução parou no meio, o próximo `promote` a termina sem um segundo commit. O `why` aceita vários ids.
+
 Pergunte com `frontier` (quem ainda compete), `why` (uma tentativa), `compare` (duas tentativas) e `recall` (achar uma tentativa pela frase que você escreveu). Não abra `.acvc/graph.sqlite`, o log nem o pack.
 
 ## ACVC e container-use

@@ -79,6 +79,8 @@ pub trait DirectoryScan: Send + Sync {
 pub trait CheckoutWrite: Send + Sync {
     fn prepare_empty_dir(&self, path: &Path) -> Result<()>;
     fn create_dirs(&self, path: &Path) -> Result<()>;
+    /// The absolute path with links resolved; the path must exist.
+    fn canonical(&self, path: &Path) -> Result<PathBuf>;
     fn place_reflink(&self, from: &Path, to: &Path, mode: u32) -> Result<()>;
 }
 
@@ -106,4 +108,6 @@ pub trait GitPort: Send + Sync {
         message: &str,
         author: &str,
     ) -> Result<()>;
+    /// The newest commit in HEAD's history whose message has a line equal to `line`.
+    fn find_commit(&self, repo: &Path, line: &str) -> Result<Option<String>>;
 }

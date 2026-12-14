@@ -1,7 +1,7 @@
 use acvc_domain::{
     CampaignStore, Direction, MetricSpec, Result, validate_campaign_name, validate_schema,
 };
-use rusqlite::params;
+use rusqlite::{Connection, params};
 
 use crate::error::sql_err;
 use crate::graph::Graph;
@@ -40,40 +40,7 @@ impl CampaignStore for Graph {
     }
 
     fn schema_of(&self, name: &str) -> Result<Vec<MetricSpec>> {
-        let conn = self.lock()?;
-        let found: i64 = conn
-            .query_row(
-                "SELECT COUNT(*) FROM campaigns WHERE name = ?1",
-                [name],
-                |row| row.get(0),
-            )
-            .map_err(|err| sql_err(err, "campaign lookup"))?;
-        if found == 0 {
-            return Err(
-                acvc_domain::coded(&acvc_domain::CAMPAIGN_NOT_FOUND, "campaign not found")
-                    .ctx("campaign", name),
-            );
-        }
-        let mut stmt = conn
-            .prepare("SELECT name, direction FROM metric_specs WHERE campaign = ?1 ORDER BY ord")
-            .map_err(|err| sql_err(err, "schema"))?;
-        let rows = stmt
-            .query_map([name], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, u8>(1)?))
-            })
-            .map_err(|err| sql_err(err, "schema"))?;
-        let pairs: Vec<(String, u8)> = rows
-            .collect::<rusqlite::Result<_>>()
-            .map_err(|err| sql_err(err, "schema"))?;
-        pairs
-            .into_iter()
-            .map(|(metric, direction)| {
-                Ok(MetricSpec {
-                    name: metric,
-                    direction: Direction::from_u8(direction)?,
-                })
-            })
-            .collect()
+        schema_in(&*self.lock()?, name)
     }
 
     fn opened_at(&self, name: &str) -> Result<i64> {
@@ -91,6 +58,43 @@ impl CampaignStore for Graph {
             other => sql_err(other, "campaign opened"),
         })
     }
+}
+
+/// The declared metrics of a campaign, read on the connection or transaction given.
+pub(crate) fn schema_in(conn: &Connection, name: &str) -> Result<Vec<MetricSpec>> {
+    let found: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM campaigns WHERE name = ?1",
+            [name],
+            |row| row.get(0),
+        )
+        .map_err(|err| sql_err(err, "campaign lookup"))?;
+    if found == 0 {
+        return Err(
+            acvc_domain::coded(&acvc_domain::CAMPAIGN_NOT_FOUND, "campaign not found")
+                .ctx("campaign", name),
+        );
+    }
+    let mut stmt = conn
+        .prepare("SELECT name, direction FROM metric_specs WHERE campaign = ?1 ORDER BY ord")
+        .map_err(|err| sql_err(err, "schema"))?;
+    let rows = stmt
+        .query_map([name], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, u8>(1)?))
+        })
+        .map_err(|err| sql_err(err, "schema"))?;
+    let pairs: Vec<(String, u8)> = rows
+        .collect::<rusqlite::Result<_>>()
+        .map_err(|err| sql_err(err, "schema"))?;
+    pairs
+        .into_iter()
+        .map(|(metric, direction)| {
+            Ok(MetricSpec {
+                name: metric,
+                direction: Direction::from_u8(direction)?,
+            })
+        })
+        .collect()
 }
 
 fn campaign_conflict(err: rusqlite::Error, name: &str) -> acvc_domain::Error {

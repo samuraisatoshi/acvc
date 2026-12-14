@@ -119,6 +119,8 @@ If an attempt dropped off and you did not reject it, the reading names who won a
 acvc --format text promote --variant <id> --git <checkout>
 ```
 
+`promote` refuses a hypothesis that is not on the frontier, in both modes. The error `not_on_frontier` names its status and lists up to 20 frontier ids, and nothing is written. A person can override it with `--force --reason "<why>"`; the reason is mandatory and is kept with the status that was overridden (`why` shows it). The environment variable `ACVC_FORCE_PROMOTE` is the policy: `deny` (the default), `tty` (only with a terminal on stdin) or `allow`; a refused override fails with `force_denied`. The MCP `promote` has no force. Promoting the same hypothesis to the same destination again returns `already_promoted` and writes nothing; if a run stopped halfway, the next `promote` finishes it without a second commit. `why` accepts several ids.
+
 Ask `frontier` (who still competes), `why` (one attempt), `compare` (two attempts), and `recall` (find an attempt by the sentence you wrote). Do not open `.acvc/graph.sqlite`, the log, or the pack.
 
 ## ACVC and container-use

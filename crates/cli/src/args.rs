@@ -104,7 +104,7 @@ pub enum Command {
         query: String,
     },
     Why {
-        variant: Option<String>,
+        variants: Vec<String>,
     },
     Backtrack {
         variant: String,
@@ -139,6 +139,10 @@ pub enum Command {
         dest: Option<PathBuf>,
         #[arg(long)]
         git: Option<PathBuf>,
+        #[arg(long)]
+        force: bool,
+        #[arg(long)]
+        reason: Option<String>,
     },
     Context {
         #[arg(long)]

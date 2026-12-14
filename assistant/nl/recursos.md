@@ -40,7 +40,7 @@ Lezen, vóór het handelen:
 - `context` — kaart van de campagne: probleem, oorzaken, agents, interacties, tokens, leeftijd en vertakkingen.
 - `guide` — de commando's plus de kaart van de open repository.
 - `frontier` — wat nog meedingt.
-- `why` — één hypothese: oorzaak, meting, wie haar overtrof, ouders en kinderen.
+- `why` — één hypothese: oorzaak, meting, wie haar overtrof, ouders en kinderen. Accepteert meerdere ids en toont de promoties van elk.
 - `recall` — zoeken op de premisse. Geeft status en ouder terug. Een accent hoort bij de zoekopdracht.
 - `compare` — twee gemeten hypothesen: welke blijft en welke bestanden veranderden.
 - `file-diff` — de tekst van één pad tussen twee hypothesen.
@@ -57,7 +57,7 @@ Schrijven:
 - `reject --reason "..."` — een expliciete daad. Het motief blijft in de graaf.
 - `spend --tokens N` — een apart boek. Het gaat niet in de hash, het is geen maat en het vergrendelt `record` niet. Nul tokens wordt geweigerd.
 - `materialize` — kopieert de hypothese naar een map.
-- `promote` — `--dest` materialiseert de winnende variant in een map; `--git` vereist een Git-worktree en maakt een commit. Geen van beide modi doet een merge of verwijdert doelpaden die in de variant ontbreken.
+- `promote` — `--dest` materialiseert de winnende variant in een map; `--git` vereist een Git-worktree en maakt een commit. Geen van beide modi doet een merge of verwijdert doelpaden die in de variant ontbreken. Alleen een variant op de grens wordt gepromoveerd; elke andere krijgt `not_on_frontier`, met haar status en de ids van de grens. `--force --reason <tekst>` is een menselijke uitzondering die het beleid in `ACVC_FORCE_PROMOTE` (standaard `deny`, `tty`, `allow`) kan weigeren met `force_denied`; de MCP-`promote` heeft geen force. Dezelfde promote naar dezelfde bestemming herhalen geeft `already_promoted`.
 - `pack` — verdicht koude blobs. Hij verandert de lezing van status en record niet.
 
 Viewers, allemaal roepen ze het uitvoerbare bestand aan:

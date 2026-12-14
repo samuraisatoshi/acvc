@@ -19,6 +19,8 @@ pub enum ErrorCode {
     InvalidInput,
     Conflict,
     IdempotencyConflict,
+    NotOnFrontier,
+    ForceDenied,
     IntegrityFailure,
     IoFailure,
     StoreSql,
@@ -31,7 +33,7 @@ pub enum ErrorCode {
 }
 
 impl ErrorCode {
-    pub const ALL: [ErrorCode; 22] = [
+    pub const ALL: [ErrorCode; 24] = [
         ErrorCode::UnknownMethod,
         ErrorCode::UnknownTool,
         ErrorCode::InvalidRequest,
@@ -45,6 +47,8 @@ impl ErrorCode {
         ErrorCode::InvalidInput,
         ErrorCode::Conflict,
         ErrorCode::IdempotencyConflict,
+        ErrorCode::NotOnFrontier,
+        ErrorCode::ForceDenied,
         ErrorCode::IntegrityFailure,
         ErrorCode::IoFailure,
         ErrorCode::StoreSql,
@@ -71,6 +75,8 @@ impl ErrorCode {
             ErrorCode::InvalidInput => "invalid_input",
             ErrorCode::Conflict => "conflict",
             ErrorCode::IdempotencyConflict => "idempotency_conflict",
+            ErrorCode::NotOnFrontier => "not_on_frontier",
+            ErrorCode::ForceDenied => "force_denied",
             ErrorCode::IntegrityFailure => "integrity_failure",
             ErrorCode::IoFailure => "io_failure",
             ErrorCode::StoreSql => "store_sql",
@@ -117,6 +123,12 @@ impl ErrorCode {
             }
             ErrorCode::IdempotencyConflict => {
                 "This key already holds other metrics for this hypothesis. Send the original metrics to read them back, or use a new key for a new measurement."
+            }
+            ErrorCode::NotOnFrontier => {
+                "Only a hypothesis on the frontier can be promoted. The context names its status and lists frontier ids; read them with acvc why (MCP tool why), or promote one of those."
+            }
+            ErrorCode::ForceDenied => {
+                "Forcing a promote is a human decision and the policy refuses it here. Do not retry; ask the person who owns the repo."
             }
             ErrorCode::IntegrityFailure => {
                 "Stored data does not match its hash or format. Do not retry; keep the repo unchanged and report the context."
@@ -168,6 +180,8 @@ pub const ALREADY_EXISTS: ErrorCode = ErrorCode::AlreadyExists;
 pub const INVALID_INPUT: ErrorCode = ErrorCode::InvalidInput;
 pub const CONFLICT: ErrorCode = ErrorCode::Conflict;
 pub const IDEMPOTENCY_CONFLICT: ErrorCode = ErrorCode::IdempotencyConflict;
+pub const NOT_ON_FRONTIER: ErrorCode = ErrorCode::NotOnFrontier;
+pub const FORCE_DENIED: ErrorCode = ErrorCode::ForceDenied;
 pub const INTEGRITY_FAILURE: ErrorCode = ErrorCode::IntegrityFailure;
 pub const IO_FAILURE: ErrorCode = ErrorCode::IoFailure;
 pub const STORE_SQL: ErrorCode = ErrorCode::StoreSql;

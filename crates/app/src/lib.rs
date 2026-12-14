@@ -22,7 +22,8 @@ use std::sync::Arc;
 
 use acvc_domain::{
     BlobCache, CampaignStore, CheckoutWrite, Clock, DirectoryScan, GitPort, IndexIo, MarkerIo,
-    ObjectStore, RecallStore, SpendStore, TrialStore, VariantStore, WorkspaceRegistry,
+    ObjectStore, PromotionStore, RecallStore, SpendStore, TrialStore, VariantStore,
+    WorkspaceRegistry,
 };
 
 pub use context::{ContextNode, ContextReport};
@@ -38,6 +39,7 @@ pub struct Ports {
     pub campaigns: Arc<dyn CampaignStore>,
     pub variants: Arc<dyn VariantStore>,
     pub trials: Arc<dyn TrialStore>,
+    pub promotions: Arc<dyn PromotionStore>,
     pub spends: Arc<dyn SpendStore>,
     pub recall: Arc<dyn RecallStore>,
     pub workspaces: Arc<dyn WorkspaceRegistry>,

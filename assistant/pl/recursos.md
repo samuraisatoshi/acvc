@@ -40,7 +40,7 @@ Odczyt, zanim coś zrobisz:
 - `context` — mapa kampanii: problem, przyczyny, agenci, interakcje, tokeny, wiek i rozgałęzienia.
 - `guide` — polecenia oraz mapa otwartego repozytorium.
 - `frontier` — co wciąż konkuruje.
-- `why` — jedna hipoteza: przyczyna, pomiar, kto ją pokonał, rodzice i dzieci.
+- `why` — jedna hipoteza: przyczyna, pomiar, kto ją pokonał, rodzice i dzieci. Przyjmuje kilka identyfikatorów i wypisuje promocje każdego.
 - `recall` — szukanie po przesłance. Zwraca status i rodzica. Akcent wchodzi do szukania.
 - `compare` — dwie zmierzone hipotezy: która zostaje i które pliki się zmieniły.
 - `file-diff` — tekst jednej ścieżki między dwiema hipotezami.
@@ -57,7 +57,7 @@ Zapis:
 - `reject --reason "..."` — jawny czyn. Motyw zostaje w grafie.
 - `spend --tokens N` — osobna księga. Nie wchodzi do hasha, nie jest miarą i nie blokuje `record`. Zero tokenów jest odrzucane.
 - `materialize` — kopiuje hipotezę do folderu.
-- `promote` — `--dest` materializuje zwycięski wariant w katalogu; `--git` wymaga drzewa roboczego Gita i tworzy commit. Żaden tryb nie robi merge ani nie usuwa z miejsca docelowego ścieżek nieobecnych w wariancie.
+- `promote` — `--dest` materializuje zwycięski wariant w katalogu; `--git` wymaga drzewa roboczego Gita i tworzy commit. Żaden tryb nie robi merge ani nie usuwa z miejsca docelowego ścieżek nieobecnych w wariancie. Promowany jest tylko wariant na froncie; każdy inny dostaje `not_on_frontier`, ze swoim statusem i identyfikatorami frontu. `--force --reason <tekst>` to ludzkie obejście, które polityka w `ACVC_FORCE_PROMOTE` (domyślnie `deny`, `tty`, `allow`) może odrzucić z `force_denied`; `promote` w MCP nie ma force. Powtórzenie promote do tego samego celu zwraca `already_promoted`.
 - `pack` — zagęszcza zimne bloby. Nie zmienia odczytu status ani record.
 
 Podglądy, wszystkie wołają program:

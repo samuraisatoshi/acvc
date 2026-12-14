@@ -170,9 +170,13 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             let (value, text) = present::recall(&app.recall(&campaign, &query)?);
             emit(format, value, text);
         }
-        Command::Why { variant } => {
-            let (app, id) = here(repo, variant)?;
-            let (value, text) = present::why(&app.why(&id)?);
+        Command::Why { variants } => {
+            let (app, ids) = several(repo, &variants)?;
+            let mut shown = Vec::new();
+            for id in &ids {
+                shown.push(present::why(&app.why(id)?));
+            }
+            let (value, text) = present::together(shown);
             emit(format, value, text);
         }
         Command::Backtrack { variant, into } => {
@@ -211,7 +215,13 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             let (value, text) = present::transfer(&report);
             emit(format, value, text);
         }
-        Command::Promote { variant, dest, git } => promote(format, repo, &variant, dest, git)?,
+        Command::Promote {
+            variant,
+            dest,
+            git,
+            force,
+            reason,
+        } => promote(format, repo, &variant, dest, git, (force, reason))?,
         Command::Context { campaign } => {
             let app = from_repo(repo)?;
             let campaign = sole_campaign(&app, campaign)?;
@@ -262,12 +272,19 @@ fn promote(
     variant: &str,
     dest: Option<PathBuf>,
     git: Option<PathBuf>,
+    (force, reason): (bool, Option<String>),
 ) -> Result<()> {
+    let reason = crate::force::reason_for(
+        force,
+        reason.as_deref(),
+        crate::force::Policy::from_env()?,
+        crate::force::stdin_is_terminal(),
+    )?;
     let app = from_repo(repo)?;
     let id = app.resolve(variant)?;
     let report = match (dest, git) {
-        (Some(dest), None) => app.promote_dest(&id, &dest)?,
-        (None, Some(dest)) => app.promote_git(&id, &dest)?,
+        (Some(dest), None) => app.promote_dest(&id, &dest, reason.as_deref())?,
+        (None, Some(dest)) => app.promote_git(&id, &dest, reason.as_deref())?,
         _ => {
             return Err(coded(
                 &INVALID_INPUT,
@@ -339,6 +356,20 @@ fn here(repo: Option<&Path>, variant: Option<String>) -> Result<(acvc_app::App, 
     let app = from_workspace(repo, &workspace)?;
     let id = app.workspace_variant(&workspace)?;
     Ok((app, id))
+}
+
+/// One app and the variants named, or the workspace variant when none is named.
+fn several(repo: Option<&Path>, prefixes: &[String]) -> Result<(acvc_app::App, Vec<Hash>)> {
+    if prefixes.is_empty() {
+        let (app, id) = here(repo, None)?;
+        return Ok((app, vec![id]));
+    }
+    let app = from_repo(repo)?;
+    let ids = prefixes
+        .iter()
+        .map(|prefix| app.resolve(prefix))
+        .collect::<Result<Vec<_>>>()?;
+    Ok((app, ids))
 }
 
 fn sole_campaign(app: &acvc_app::App, given: Option<String>) -> Result<String> {
