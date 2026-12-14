@@ -11,7 +11,8 @@ struct Field {
 
 enum Kind {
     Optional,
-    Required,
+    /// Required unless the named field is given.
+    RequiredOr(&'static str),
     Repeated,
     RepeatedPositional,
     Positional,
@@ -86,12 +87,18 @@ fn argv_of(tool: &Tool, input: &Map<String, Value>) -> Result<Vec<String>> {
         .collect();
     for field in tool.fields {
         match field.kind {
-            Kind::Optional | Kind::Required | Kind::Positional | Kind::OptionalPositional => {
+            Kind::Optional
+            | Kind::RequiredOr(_)
+            | Kind::Positional
+            | Kind::OptionalPositional => {
                 let Some(value) = optional(input, field.name)? else {
-                    if matches!(field.kind, Kind::Required) {
+                    if let Kind::RequiredOr(other) = field.kind
+                        && optional(input, other)?.is_none()
+                    {
                         return Err(coded(&INVALID_ARGUMENTS, "missing required argument")
                             .ctx("tool", tool.name)
-                            .ctx("field", field.name));
+                            .ctx("field", field.name)
+                            .ctx("or", other));
                     }
                     continue;
                 };
@@ -168,12 +175,17 @@ fn schema(tool: &Tool) -> Value {
         json!({"type": "string", "description": "Repositório ACVC"}),
     );
     let mut required = Vec::new();
+    let mut either = Vec::new();
     for field in tool.fields {
         let (type_name, items) = match field.kind {
             Kind::Number => ("integer", None),
             Kind::Repeated | Kind::RepeatedPositional => ("array", Some(json!({"type": "string"}))),
-            Kind::Required | Kind::Positional => {
+            Kind::Positional => {
                 required.push(field.name);
+                ("string", None)
+            }
+            Kind::RequiredOr(other) => {
+                either = vec![json!({"required": [field.name]}), json!({"required": [other]})];
                 ("string", None)
             }
             Kind::Optional | Kind::OptionalPositional | Kind::Choice(..) => ("string", None),
@@ -193,10 +205,14 @@ fn schema(tool: &Tool) -> Value {
         }
         properties.insert(field.name.into(), spec);
     }
+    let mut input = json!({"type": "object", "properties": properties, "required": required});
+    if !either.is_empty() {
+        input["anyOf"] = Value::Array(either);
+    }
     json!({
         "name": tool.name,
         "description": tool.description,
-        "inputSchema": {"type": "object", "properties": properties, "required": required}
+        "inputSchema": input
     })
 }
 
@@ -208,11 +224,11 @@ const fn opt(name: &'static str, flag: &'static str) -> Field {
     }
 }
 
-const fn req(name: &'static str, flag: &'static str) -> Field {
+const fn req_or(name: &'static str, flag: &'static str, other: &'static str) -> Field {
     Field {
         name,
         flag,
-        kind: Kind::Required,
+        kind: Kind::RequiredOr(other),
     }
 }
 
@@ -334,7 +350,8 @@ const TOOLS: &[Tool] = &[
         command: &["score"],
         fields: &[
             opt("variant", "--variant"),
-            req("key", "--key"),
+            req_or("key", "--key", "from_trace"),
+            opt("from_trace", "--from-trace"),
             rep("metrics", "--metric"),
         ],
     },

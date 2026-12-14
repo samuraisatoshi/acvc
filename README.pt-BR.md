@@ -77,6 +77,8 @@ Um agente lê a campanha com `acvc context --view summary` (a ferramenta `contex
 
 Toda escrita (`record`, `score`, `reject`) responde com `status` e com `next`: a única chamada que faz a campanha avançar, por exemplo `{"do":"score","variant":ID,"metrics":[...]}` ou `{"do":"record","parent":ID}`. O `score` diz também `entered` (a fronteira agora tem esta hipótese) e `beat` (os ids que ele tirou da fronteira). Siga o `next` em vez de reler a campanha; um `score` repetido não informa mudança.
 
+`score --from-trace ARQUIVO` (ou `-` para stdin) lê um arquivo `tlcrs.trace.v1` escrito por `tlc-rs --tlcrs-trace-json=ARQUIVO` e deriva `violations` (0 ou 1), `proof` (0 ou 1), `dead_actions` e `states`; guarda as que a campanha declara e pode ser combinado com `--metric` para as demais. Sem `--key`, a chave é `tlc:` mais um hash do veredito, então ler o mesmo resultado duas vezes dá `duplicate`. Uma execução que não decidiu a afirmação (`CONFIG_ERROR`, `SYNTAX_OR_SEMA_ERROR`) é recusada com `context.field`. O ACVC nunca executa o tlc-rs.
+
 ### MCP
 
 `acvc mcp` fala MCP em stdio. Ele não abre o armazenamento. Cada ferramenta sobe o binário `acvc` de novo e devolve a saída desse processo.

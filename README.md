@@ -77,6 +77,8 @@ An agent reads the campaign with `acvc context --view summary` (the MCP `context
 
 Every write (`record`, `score`, `reject`) answers with `status`, and with `next`: the one call that moves the campaign forward, for example `{"do":"score","variant":ID,"metrics":[...]}` or `{"do":"record","parent":ID}`. `score` also says `entered` (the frontier now holds this hypothesis) and `beat` (the ids it pushed off the frontier). Follow `next` instead of reading the campaign again; a replayed `score` reports no change.
 
+`score --from-trace FILE` (or `-` for stdin) reads a `tlcrs.trace.v1` file written by `tlc-rs --tlcrs-trace-json=FILE` and derives `violations` (0 or 1), `proof` (0 or 1), `dead_actions` and `states`; it keeps the ones the campaign declares and may be combined with `--metric` for the rest. Without `--key` the key is `tlc:` plus a hash of the verdict, so reading the same result twice is a `duplicate`. A run that did not decide the claim (`CONFIG_ERROR`, `SYNTAX_OR_SEMA_ERROR`) is refused with `context.field`. ACVC never runs tlc-rs.
+
 ### MCP
 
 `acvc mcp` speaks MCP on stdio. It does not open the store. Each tool starts the `acvc` binary again and returns that process's output.

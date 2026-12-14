@@ -85,10 +85,13 @@ pub enum Command {
     Score {
         #[arg(long)]
         variant: Option<String>,
-        #[arg(long, required = true)]
-        key: String,
-        #[arg(long = "metric", required = true)]
+        #[arg(long, required_unless_present = "from_trace")]
+        key: Option<String>,
+        #[arg(long = "metric", required_unless_present = "from_trace")]
         metrics: Vec<String>,
+        /// A tlcrs.trace.v1 file, or `-` for stdin; its verdict becomes metrics.
+        #[arg(long = "from-trace")]
+        from_trace: Option<String>,
     },
     Reject {
         #[arg(long)]

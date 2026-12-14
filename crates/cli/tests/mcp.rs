@@ -185,7 +185,7 @@ fn mcp_answers_bad_frames_and_keeps_serving() {
 }
 
 #[test]
-fn mcp_score_declares_key_as_required_and_refuses_a_call_without_it() {
+fn mcp_score_requires_a_key_or_a_trace_and_refuses_a_call_with_neither() {
     let mut client = Client::spawn();
     let listed = client.request(1, "tools/list", json!({}));
     let score = listed["result"]["tools"]
@@ -194,8 +194,12 @@ fn mcp_score_declares_key_as_required_and_refuses_a_call_without_it() {
         .iter()
         .find(|tool| tool["name"] == "score")
         .unwrap();
-    let required = score["inputSchema"]["required"].as_array().unwrap();
-    assert!(required.contains(&json!("key")), "{required:?}");
+    let either = score["inputSchema"]["anyOf"].as_array().unwrap();
+    assert!(either.contains(&json!({"required": ["key"]})), "{either:?}");
+    assert!(
+        either.contains(&json!({"required": ["from_trace"]})),
+        "{either:?}"
+    );
     assert!(score["inputSchema"]["properties"]["key"].is_object());
 
     let refused = client.request(

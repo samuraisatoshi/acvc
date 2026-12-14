@@ -13,6 +13,7 @@ use crate::effects;
 use crate::init_at;
 use crate::locate::{from_repo, from_workspace};
 use crate::present::{self, emit};
+use crate::trace;
 
 pub fn dispatch(cli: Cli) -> Result<()> {
     let format = cli.format;
@@ -128,11 +129,21 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             variant,
             key,
             metrics,
+            from_trace,
         } => {
-            let key = IdemKey::parse(&key)?;
             let (app, id) = here(repo, variant)?;
             let before = app.standing(&id)?;
-            let report = app.score(&id, &key, &parse_scores(&metrics)?)?;
+            let mut scores = parse_scores(&metrics)?;
+            let mut key = key;
+            if let Some(source) = from_trace {
+                let evidence = trace::read(&source)?;
+                trace::merge(&before.metrics, evidence.metrics, &mut scores)?;
+                key.get_or_insert(evidence.key);
+            }
+            let key = IdemKey::parse(&key.ok_or_else(|| {
+                coded(&acvc_domain::INVALID_USAGE, "score needs --key or --from-trace").ctx("field", "key")
+            })?)?;
+            let report = app.score(&id, &key, &scores)?;
             let mut reply = present::score(&report);
             effects::after_score(&app, &mut reply, &id, &before, &app.standing(&id)?)?;
             emit(format, reply.0, reply.1);
