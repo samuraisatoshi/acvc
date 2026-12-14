@@ -35,6 +35,10 @@ impl Hash {
         Self::of_tagged(2, canonical)
     }
 
+    pub fn metrics(canonical: &[u8]) -> Self {
+        Self::of_tagged(4, canonical)
+    }
+
     pub fn trial(canonical: &[u8]) -> Self {
         Self::of_tagged(3, canonical)
     }

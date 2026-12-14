@@ -9,6 +9,7 @@ mod error;
 mod error_code;
 mod exchange;
 mod hash;
+mod idem;
 mod index;
 mod line_diff;
 mod marker;
@@ -34,6 +35,7 @@ pub use error_code::{
 };
 pub use exchange::missing_hashes;
 pub use hash::Hash;
+pub use idem::{IdemKey, MAX_KEY_LEN, metrics_digest};
 pub use index::{FileStat, Fingerprint, IndexEntry, decode_index, encode_index, same_stat};
 pub use line_diff::unified;
 pub use marker::Marker;

@@ -15,11 +15,7 @@ impl Trial {
         let mut out = Vec::new();
         push_hash(&mut out, &self.variant);
         push_u64(&mut out, self.nonce);
-        push_u32(&mut out, self.metrics.len() as u32);
-        for (name, value) in &self.metrics {
-            push_str(&mut out, name);
-            push_f64(&mut out, canonical_metric(*value));
-        }
+        push_metrics(&mut out, &self.metrics);
         out
     }
 
@@ -31,6 +27,15 @@ impl Trial {
 // One value per number: -0.0 is 0.0. obsidian-vault/13-Formal-Specs/CD-ACVC-23/review/REVIEW.md
 pub fn canonical_metric(value: f64) -> f64 {
     if value == 0.0 { 0.0 } else { value }
+}
+
+// The bytes of a metric set: shared by the trial id and the retry digest.
+pub(crate) fn push_metrics(out: &mut Vec<u8>, metrics: &BTreeMap<String, f64>) {
+    push_u32(out, metrics.len() as u32);
+    for (name, value) in metrics {
+        push_str(out, name);
+        push_f64(out, canonical_metric(*value));
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
