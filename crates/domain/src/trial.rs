@@ -18,7 +18,7 @@ impl Trial {
         push_u32(&mut out, self.metrics.len() as u32);
         for (name, value) in &self.metrics {
             push_str(&mut out, name);
-            push_f64(&mut out, *value);
+            push_f64(&mut out, canonical_metric(*value));
         }
         out
     }
@@ -26,6 +26,11 @@ impl Trial {
     pub fn id(&self) -> Hash {
         Hash::trial(&self.canonical())
     }
+}
+
+// One value per number: -0.0 is 0.0. obsidian-vault/13-Formal-Specs/CD-ACVC-23/review/REVIEW.md
+pub fn canonical_metric(value: f64) -> f64 {
+    if value == 0.0 { 0.0 } else { value }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -84,5 +89,18 @@ mod tests {
                 .windows(12)
                 .any(|w| w == b"tests_passed")
         );
+    }
+
+    #[test]
+    fn negative_zero_and_zero_are_one_trial() {
+        let at = |value: f64| Trial {
+            variant: Hash::blob(b"v"),
+            nonce: 1,
+            metrics: BTreeMap::from([("m".into(), value)]),
+        };
+        assert_eq!(at(-0.0).id(), at(0.0).id());
+        assert_ne!(at(0.0).id(), at(1.0).id());
+        assert_eq!(canonical_metric(-0.0).to_bits(), 0.0f64.to_bits());
+        assert_eq!(canonical_metric(-2.5), -2.5);
     }
 }
