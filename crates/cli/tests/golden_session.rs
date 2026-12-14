@@ -1,5 +1,5 @@
-// Replays the documented session and compares it with the 0.1.2 transcript in golden/session.json.
-// Regenerate: ACVC_GOLDEN_WRITE=1 [ACVC_GOLDEN_BIN=path] cargo test -p acvc-cli --test golden_session
+// Replays the documented session against golden/session.json (0.1.2, score steps updated by CD-ACVC-23).
+// Regenerate: ACVC_GOLDEN_WRITE=1 [ACVC_GOLDEN_BIN=path] cargo test -p acvc-cli --test golden_session; keep 0.1.2 error shapes.
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -172,6 +172,8 @@ fn replay(bin: PathBuf) -> Vec<Value> {
         "score",
         "--repo",
         ".",
+        "--key",
+        "golden-1",
         "--variant",
         &seed,
         "--metric",
@@ -183,6 +185,8 @@ fn replay(bin: PathBuf) -> Vec<Value> {
         "score",
         "--repo",
         ".",
+        "--key",
+        "golden-2",
         "--variant",
         &tree,
         "--metric",
@@ -194,6 +198,8 @@ fn replay(bin: PathBuf) -> Vec<Value> {
         "score",
         "--repo",
         ".",
+        "--key",
+        "golden-3",
         "--variant",
         &hash,
         "--metric",
@@ -259,6 +265,8 @@ fn replay(bin: PathBuf) -> Vec<Value> {
         "score",
         "--repo",
         ".",
+        "--key",
+        "golden-4",
         "--variant",
         "ffffffffffff",
         "--metric",
@@ -277,6 +285,8 @@ fn replay(bin: PathBuf) -> Vec<Value> {
         "score",
         "--repo",
         ".",
+        "--key",
+        "golden-5",
         "--variant",
         &tree,
         "--metric",

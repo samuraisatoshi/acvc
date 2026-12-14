@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use acvc_app::{RecordRequest, SeedRequest};
 use acvc_domain::{
-    CAMPAIGN_NOT_FOUND, Direction, EdgeKind, Hash, INVALID_INPUT, IO_FAILURE, MetricSpec, Result,
-    coded,
+    CAMPAIGN_NOT_FOUND, Direction, EdgeKind, Hash, INVALID_INPUT, IO_FAILURE, IdemKey, MetricSpec,
+    Result, coded,
 };
 
 use crate::args::{CampaignCommand, Cli, Command, Format};
@@ -122,9 +122,15 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             let (value, text) = present::record(&report);
             emit(format, value, text);
         }
-        Command::Score { variant, metrics } => {
+        Command::Score {
+            variant,
+            key,
+            metrics,
+        } => {
+            let key = IdemKey::parse(&key)?;
             let (app, id) = here(repo, variant)?;
-            let (value, text) = present::score(&app.score(&id, &parse_scores(&metrics)?)?);
+            let report = app.score(&id, &key, &parse_scores(&metrics)?)?;
+            let (value, text) = present::score(&report);
             emit(format, value, text);
         }
         Command::Reject { variant, reason } => {

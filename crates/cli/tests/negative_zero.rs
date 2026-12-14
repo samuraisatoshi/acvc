@@ -59,7 +59,15 @@ fn a_negative_zero_score_reads_back_through_why_and_frontier() {
 
     let scored = run(
         &repo,
-        &["score", "--variant", &variant, "--metric", "m=-0.0"],
+        &[
+            "score",
+            "--variant",
+            &variant,
+            "--key",
+            "zero",
+            "--metric",
+            "m=-0.0",
+        ],
     );
     assert!(
         scored.status.success(),

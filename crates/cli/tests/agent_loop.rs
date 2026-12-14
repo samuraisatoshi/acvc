@@ -5,7 +5,7 @@ use std::process::Command;
 
 use acvc_app::{RecordRequest, SeedRequest};
 use acvc_cli::init_at;
-use acvc_domain::{Direction, EdgeKind, MetricSpec, ScoreRelation};
+use acvc_domain::{Direction, EdgeKind, IdemKey, MetricSpec, ScoreRelation};
 
 fn scratch(name: &str) -> PathBuf {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -91,13 +91,23 @@ fn agent_loop_scores_variants_without_rewriting_siblings() {
         .unwrap()
         .hash;
     assert_eq!(new_sibling, sibling);
-    app.score(&faster.variant, &scores(10.0, 40.0)).unwrap();
+    app.score(
+        &faster.variant,
+        &IdemKey::parse("k1").unwrap(),
+        &scores(10.0, 40.0),
+    )
+    .unwrap();
 
     fs::write(&one, "one-v2").unwrap();
     let slower = record(&app, &workspace, "slower cache");
     assert_eq!(slower.hashed, 1);
     assert_eq!(slower.reused, 1);
-    app.score(&slower.variant, &scores(10.0, 50.0)).unwrap();
+    app.score(
+        &slower.variant,
+        &IdemKey::parse("k2").unwrap(),
+        &scores(10.0, 50.0),
+    )
+    .unwrap();
 
     let frontier = app.frontier("search").unwrap();
     assert_eq!(frontier.len(), 1);
@@ -199,9 +209,12 @@ fn incomparable_trials_of_one_hypothesis_both_stay_on_the_frontier() {
         })
         .unwrap();
     let id = seeded.variant;
-    app.score(&id, &scores(10.0, 10.0)).unwrap();
-    app.score(&id, &scores(1.0, 1.0)).unwrap();
-    app.score(&id, &scores(0.0, 20.0)).unwrap();
+    app.score(&id, &IdemKey::parse("k3").unwrap(), &scores(10.0, 10.0))
+        .unwrap();
+    app.score(&id, &IdemKey::parse("k4").unwrap(), &scores(1.0, 1.0))
+        .unwrap();
+    app.score(&id, &IdemKey::parse("k5").unwrap(), &scores(0.0, 20.0))
+        .unwrap();
     assert_eq!(app.resolve(&id.to_string()).unwrap(), id);
     let rows = app.frontier("trade").unwrap();
     let mine: Vec<_> = rows.iter().filter(|row| row.variant == id).collect();
@@ -254,8 +267,10 @@ fn domination_leaves_the_motive_unrecorded() {
     better.insert("tests_passed".into(), 2.0);
     let mut worse = BTreeMap::new();
     worse.insert("tests_passed".into(), 1.0);
-    app.score(&seeded.variant, &better).unwrap();
-    app.score(&child.variant, &worse).unwrap();
+    app.score(&seeded.variant, &IdemKey::parse("k6").unwrap(), &better)
+        .unwrap();
+    app.score(&child.variant, &IdemKey::parse("k7").unwrap(), &worse)
+        .unwrap();
     let reading = app.why(&child.variant).unwrap();
     assert!(reading.rejection.is_none());
     assert!(!reading.on_frontier);

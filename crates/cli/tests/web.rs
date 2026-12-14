@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use acvc_app::{RecordRequest, SeedRequest};
 use acvc_cli::{init_at, open_at};
-use acvc_domain::{Direction, EdgeKind, MetricSpec};
+use acvc_domain::{Direction, EdgeKind, IdemKey, MetricSpec};
 use serde_json::Value;
 
 fn scratch(name: &str) -> PathBuf {
@@ -96,10 +96,18 @@ fn page_shows_frontier_premise_and_metrics_without_opening_the_store() {
         .unwrap()
         .variant;
     let app = open_at(&repo).unwrap();
-    app.score(&slow, &BTreeMap::from([("tests_passed".into(), 1.0)]))
-        .unwrap();
-    app.score(&fast, &BTreeMap::from([("tests_passed".into(), 5.0)]))
-        .unwrap();
+    app.score(
+        &slow,
+        &IdemKey::parse("k1").unwrap(),
+        &BTreeMap::from([("tests_passed".into(), 1.0)]),
+    )
+    .unwrap();
+    app.score(
+        &fast,
+        &IdemKey::parse("k2").unwrap(),
+        &BTreeMap::from([("tests_passed".into(), 5.0)]),
+    )
+    .unwrap();
 
     let mut child = Command::new(env!("CARGO_BIN_EXE_acvc"))
         .env("LC_ALL", "pt_BR.UTF-8")
