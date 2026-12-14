@@ -11,6 +11,7 @@ mod guide;
 mod locate;
 mod mcp;
 mod mcp_tools;
+mod notes;
 mod obsidian;
 mod present;
 mod remote;
@@ -59,6 +60,7 @@ pub fn run() -> Result<()> {
 }
 
 fn compose(opened: Opened) -> App {
+    notes::store_opened(&opened.repo);
     let objects: Arc<Objects> = opened.objects;
     let graph: Arc<Graph> = opened.graph;
     let files: Arc<WorkspaceFs> = opened.files;
