@@ -16,7 +16,7 @@ Le JSON du seed apporte la variante, l'arbre, combien de fichiers sont entrés e
 
 ```text
 acvc record --repo . --workspace ./hypothese --parent PREFIXE --premise "l'index est un arbre" --assumption "les clés sont triées" --intent "une recherche plus courte" --agent researcher --edge mutate
-acvc score --repo . --variant PREFIXE --metric tests_passed=16 --metric latency_ms=4
+acvc score --repo . --key first-run --variant PREFIXE --metric tests_passed=16 --metric latency_ms=4
 ```
 
 ## Voir ce qui est encore en concurrence
@@ -34,12 +34,12 @@ Un `why` d'une hypothèse dépassée, sans `reject`, nomme qui a gagné, la mét
 ## Deux mesures de la même hypothèse
 
 ```text
-acvc score --repo . --variant PREFIXE --metric tests_passed=10 --metric latency_ms=10
-acvc score --repo . --variant PREFIXE --metric tests_passed=1 --metric latency_ms=1
-acvc score --repo . --variant PREFIXE --metric tests_passed=0 --metric latency_ms=20
+acvc score --repo . --key try-1 --variant PREFIXE --metric tests_passed=10 --metric latency_ms=10
+acvc score --repo . --key try-2 --variant PREFIXE --metric tests_passed=1 --metric latency_ms=1
+acvc score --repo . --key try-3 --variant PREFIXE --metric tests_passed=0 --metric latency_ms=20
 ```
 
-Les deux premières sont incomparables et restent sur la frontière. La troisième est pire sur les deux métriques, quitte la frontière et reste dans le `why`.
+Les deux premières sont incomparables et restent sur la frontière. La troisième est pire sur les deux métriques, quitte la frontière et reste dans le `why`. Chaque mesure a sa clé. Répéter un appel avec la même clé et les mêmes nombres n'enregistre rien de nouveau.
 
 ## Clore exprès
 

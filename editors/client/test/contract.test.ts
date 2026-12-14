@@ -47,10 +47,10 @@ test("the json cli serves frontier, lineage, diff, and recall", async () => {
     await acvc.materialize(seeded.variant, workspace);
     writeFileSync(path.join(workspace, "a", "one.txt"), "one-v1\n");
     const faster = await acvc.record({ workspace, premise: "faster cache" });
-    await acvc.score(faster.variant, ["tests_passed=10", "latency_ms=40"]);
+    await acvc.score(faster.variant, "faster-1", ["tests_passed=10", "latency_ms=40"]);
     writeFileSync(path.join(workspace, "a", "one.txt"), "one-v2\n");
     const slower = await acvc.record({ workspace, premise: "slower cache" });
-    await acvc.score(slower.variant, ["tests_passed=10", "latency_ms=50"]);
+    await acvc.score(slower.variant, "slower-1", ["tests_passed=10", "latency_ms=50"]);
 
     const frontier = await acvc.frontier("speed");
     assert.deepEqual(

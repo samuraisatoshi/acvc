@@ -53,7 +53,7 @@ Lecture, avant d'agir :
 - `campaign create NOM --metric nom:higher|lower` — le schéma. Il peut y avoir plus d'une métrique.
 - `seed` — la première hypothèse de la campagne. Une seconde origine est refusée. Le chemin suivant est `record`.
 - `record` — le dossier a changé. Sans `--parent`, le parent est l'hypothèse du workspace, et le workspace désigne ensuite la nouvelle hypothèse. Arête par défaut : `mutate`.
-- `score --metric nom=nombre` — ajoute un essai sur la même variante. L'identifiant ne change pas. Il n'efface pas les précédents.
+- `score --key CLE --metric nom=nombre` — ajoute un essai sur la même variante. L'identifiant ne change pas. Il n'efface pas les précédents. `--key` est obligatoire (1 à 128 caractères parmi `A-Za-z0-9._:-`). La même clé avec les mêmes nombres répond `duplicate: true` et n'écrit rien. La même clé avec d'autres nombres échoue avec `idempotency_conflict`.
 - `reject --reason "..."` — acte explicite. Le motif reste dans le graphe.
 - `spend --tokens N` — livre à part. Il n'entre pas dans le hash, ce n'est pas une métrique et il ne verrouille pas `record`. Zéro jeton est refusé.
 - `materialize` — copie l'hypothèse dans un dossier.

@@ -173,7 +173,7 @@
   "when_recall": "Encontrar una premisa por el texto. Devuelve el estado y el padre.",
   "when_seed": "La primera hipótesis de una campaña. Siembre la carpeta de la hipótesis: el recorrido no lee el .gitignore y salta .git, .acvc, target, node_modules, .build y DerivedData. Un .acvcignore en la carpeta quita caminos iguales en todo clon; sin él, vale la lista fija. El seed dice cuántos archivos entraron y cuáles pesaron más. El store queda en --repo. En la carpeta quedan .acvc-workspace y .acvc-index, ambos en el .gitignore.",
   "when_record": "La carpeta cambió. La nueva hipótesis apunta al padre.",
-  "when_score": "Hay un número de la métrica de la campaña. Un ensayo peor no sustituye a uno mejor.",
+  "when_score": "Hay un número de la métrica de la campaña. Un ensayo peor no sustituye a uno mejor. Cada intento necesita una clave propia; repetir con la misma clave no duplica.",
   "when_reject": "La hipótesis murió y el motivo queda en el grafo.",
   "when_spend": "La sesión sabe cuántos tokens consumió.",
   "when_compare": "Dos hipótesis medidas, para ver cuál se queda y qué archivos cambiaron.",

@@ -173,7 +173,7 @@
   "when_recall": "Znaleźć przesłankę po tekście. Zwraca status i rodzica.",
   "when_seed": "Pierwsza hipoteza kampanii. Zasiej folder hipotezy: skan nie czyta .gitignore i pomija .git, .acvc, target, node_modules, .build i DerivedData. .acvcignore w folderze usuwa te same ścieżki w każdym klonie; bez niego obowiązuje stała lista. Seed mówi, ile plików weszło i które ważyły więcej. Magazyn zostaje w --repo. Folder trzyma .acvc-workspace i .acvc-index, oba w .gitignore.",
   "when_record": "Folder się zmienił. Nowa hipoteza wskazuje rodzica.",
-  "when_score": "Jest liczba miary kampanii. Gorsza próba nie zastępuje lepszej.",
+  "when_score": "Jest liczba miary kampanii. Gorsza próba nie zastępuje lepszej. Każda próba potrzebuje własnego klucza; ponowienie z tym samym kluczem niczego nie dubluje.",
   "when_reject": "Hipoteza umarła, a motyw zostaje w grafie.",
   "when_spend": "Sesja wie, ile tokenów zużyła.",
   "when_compare": "Dwie zmierzone hipotezy, aby zobaczyć, która zostaje i które pliki się zmieniły.",

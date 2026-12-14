@@ -53,7 +53,7 @@ Schrijven:
 - `campaign create NAAM --metric naam:higher|lower` — het schema. Er kan meer dan één maat zijn.
 - `seed` — de eerste hypothese van de campagne. Een tweede oorsprong wordt geweigerd. Het volgende pad is `record`.
 - `record` — de map veranderde. Zonder `--parent` is de ouder de hypothese van de workspace, en de workspace wijst daarna naar de nieuwe hypothese. Standaardkant: `mutate`.
-- `score --metric naam=getal` — voegt een proef toe aan dezelfde variant. De identificatie verandert niet. Hij wist de eerdere niet.
+- `score --key SLEUTEL --metric naam=getal` — voegt een proef toe aan dezelfde variant. De identificatie verandert niet. Hij wist de eerdere niet. `--key` is verplicht (1 tot 128 tekens uit `A-Za-z0-9._:-`). Dezelfde sleutel met dezelfde getallen antwoordt `duplicate: true` en schrijft niets. Dezelfde sleutel met andere getallen faalt met `idempotency_conflict`.
 - `reject --reason "..."` — een expliciete daad. Het motief blijft in de graaf.
 - `spend --tokens N` — een apart boek. Het gaat niet in de hash, het is geen maat en het vergrendelt `record` niet. Nul tokens wordt geweigerd.
 - `materialize` — kopieert de hypothese naar een map.

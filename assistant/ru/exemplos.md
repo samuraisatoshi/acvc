@@ -16,7 +16,7 @@ JSON команды seed приносит вариант, дерево, скол
 
 ```text
 acvc record --repo . --workspace ./gipoteza --parent PREFIKS --premise "индекс — это дерево" --assumption "ключи отсортированы" --intent "более короткий поиск" --agent researcher --edge mutate
-acvc score --repo . --variant PREFIKS --metric tests_passed=16 --metric latency_ms=4
+acvc score --repo . --key first-run --variant PREFIKS --metric tests_passed=16 --metric latency_ms=4
 ```
 
 ## Увидеть, что ещё соревнуется
@@ -34,12 +34,12 @@ acvc compare --repo . PREFIKS_A PREFIKS_B
 ## Два измерения одной гипотезы
 
 ```text
-acvc score --repo . --variant PREFIKS --metric tests_passed=10 --metric latency_ms=10
-acvc score --repo . --variant PREFIKS --metric tests_passed=1 --metric latency_ms=1
-acvc score --repo . --variant PREFIKS --metric tests_passed=0 --metric latency_ms=20
+acvc score --repo . --key try-1 --variant PREFIKS --metric tests_passed=10 --metric latency_ms=10
+acvc score --repo . --key try-2 --variant PREFIKS --metric tests_passed=1 --metric latency_ms=1
+acvc score --repo . --key try-3 --variant PREFIKS --metric tests_passed=0 --metric latency_ms=20
 ```
 
-Две первые несравнимы и остаются на границе. Третья хуже по обеим мерам, уходит с границы и остаётся в `why`.
+Две первые несравнимы и остаются на границе. Третья хуже по обеим мерам, уходит с границы и остаётся в `why`. У каждого измерения свой ключ. Повтор вызова с тем же ключом и теми же числами ничего нового не записывает.
 
 ## Закрыть намеренно
 

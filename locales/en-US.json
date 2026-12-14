@@ -173,7 +173,7 @@
   "when_recall": "Find a premise by text. Returns the status and the parent.",
   "when_seed": "The first hypothesis of a campaign. Seed the hypothesis folder: the scan does not read .gitignore and skips .git, .acvc, target, node_modules, .build, and DerivedData. A .acvcignore in the folder drops the same paths in every clone; without it, the fixed list applies. The seed says how many files entered and which weighed more. The store stays in --repo. The folder keeps .acvc-workspace and .acvc-index, both in .gitignore.",
   "when_record": "The folder changed. The new hypothesis points at the parent.",
-  "when_score": "There is a number for the campaign metric. A worse trial does not replace a better one.",
+  "when_score": "There is a number for the campaign metric. A worse trial does not replace a better one. Each attempt needs a key of its own; retrying with the same key never duplicates it.",
   "when_reject": "The hypothesis died and the motive stays in the graph.",
   "when_spend": "The session knows how many tokens it consumed.",
   "when_compare": "Two measured hypotheses, to see which stays and which files changed.",

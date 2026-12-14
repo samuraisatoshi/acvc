@@ -53,7 +53,7 @@ Zapis:
 - `campaign create NAZWA --metric nazwa:higher|lower` — schemat. Miar może być więcej niż jedna.
 - `seed` — pierwsza hipoteza kampanii. Drugie pochodzenie jest odrzucane. Następną drogą jest `record`.
 - `record` — folder się zmienił. Bez `--parent` rodzicem jest hipoteza workspace, a workspace wskazuje potem nową hipotezę. Domyślna krawędź: `mutate`.
-- `score --metric nazwa=liczba` — dopisuje próbę do tej samej hipotezy. Identyfikator się nie zmienia. Nie kasuje wcześniejszych.
+- `score --key KLUCZ --metric nazwa=liczba` — dopisuje próbę do tej samej hipotezy. Identyfikator się nie zmienia. Nie kasuje wcześniejszych. `--key` jest wymagany (od 1 do 128 znaków z `A-Za-z0-9._:-`). Ten sam klucz z tymi samymi liczbami odpowiada `duplicate: true` i niczego nie zapisuje. Ten sam klucz z innymi liczbami kończy się błędem `idempotency_conflict`.
 - `reject --reason "..."` — jawny czyn. Motyw zostaje w grafie.
 - `spend --tokens N` — osobna księga. Nie wchodzi do hasha, nie jest miarą i nie blokuje `record`. Zero tokenów jest odrzucane.
 - `materialize` — kopiuje hipotezę do folderu.
