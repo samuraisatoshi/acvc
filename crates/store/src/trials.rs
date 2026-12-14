@@ -51,7 +51,7 @@ impl TrialStore for Graph {
             for (name, value) in &trial.metrics {
                 tx.execute(
                     "INSERT INTO trial_metrics(trial, name, value) VALUES (?1, ?2, ?3)",
-                    params![id.to_hex(), name, value],
+                    params![id.to_hex(), name, acvc_domain::canonical_metric(*value)],
                 )
                 .map_err(|err| sql_err(err, "insert trial metric"))?;
             }

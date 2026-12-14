@@ -51,5 +51,5 @@ pub use tree::{
     EXEC_MODE, EntryKind, FILE_MODE, TREE_MODE, TreeEntry, TreeFile, canonical_tree, decode_tree,
     lookup_file, tree_hash, valid_relative, walk_files,
 };
-pub use trial::{StoredTrial, Trial, is_complete, validate_score};
+pub use trial::{StoredTrial, Trial, canonical_metric, is_complete, validate_score};
 pub use variant::{EdgeKind, StoredVariant, Variant};
