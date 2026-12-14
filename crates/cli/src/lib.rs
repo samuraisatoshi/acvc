@@ -3,6 +3,7 @@
 
 mod args;
 mod assistant;
+mod brief;
 mod consult;
 mod dispatch;
 mod error_body;

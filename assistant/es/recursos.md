@@ -39,7 +39,7 @@ El recorrido no lee `.gitignore`. Salta `.git`, `.acvc`, `target`, `node_modules
 
 Lectura, antes de actuar:
 
-- `context` — mapa de la campaña: problema, causas, agentes, interacciones, tokens, edad y ramificaciones.
+- `context` — mapa de la campaña: problema, causas, agentes, interacciones, tokens, edad y ramificaciones. `--view summary` es la primera lectura: frontera, callejones sin salida, lo que falta medir, ids cortos. `--view tree` es una tabla con todas las hipótesis. `--view full` es el mapa entero y es grande. Una tabla da `cols` una vez y un array por fila; `n` es su largo real y `omitted` las filas cortadas (`--limit`, `--depth` en tree, `--ids full` para ids de 64 hex).
 - `guide` — comandos más el mapa del repositorio abierto.
 - `frontier` — lo que todavía compite.
 - `why` — una hipótesis: causa, medición, quién la superó, padres e hijos. Acepta varios ids y lista las promociones de cada uno.

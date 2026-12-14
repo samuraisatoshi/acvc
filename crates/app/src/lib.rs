@@ -5,6 +5,7 @@
 mod cloud;
 mod context;
 mod exchange;
+mod ids;
 mod materialize;
 mod pack;
 mod pathutil;

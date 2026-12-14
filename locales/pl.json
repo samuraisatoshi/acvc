@@ -201,5 +201,13 @@
   "promotion_forced": "Przeniesiona do {dest} siłą. Wtedy: {status}. Powód: {reason}",
   "promotion_pending": "Przenoszenie do {dest} się zaczęło i nie skończyło; przenieś ponownie, aby je dokończyć.",
   "warn_shared_network": "Ten store jest w folderze sieciowym ({detail}): {path}. Blokady plików i SQLite mogą tam tracić zapisy. Trzymaj .acvc na dysku lokalnym.",
-  "warn_shared_synced": "Ten store jest w folderze synchronizowanym ({detail}): {path}. Klient synchronizacji może skopiować .acvc w połowie zapisu i utracić dane. Trzymaj go na dysku lokalnym lub wyłącz .acvc z synchronizacji."
+  "warn_shared_synced": "Ten store jest w folderze synchronizowanym ({detail}): {path}. Klient synchronizacji może skopiować .acvc w połowie zapisu i utracić dane. Trzymaj go na dysku lokalnym lub wyłącz .acvc z synchronizacji.",
+  "brief_counts": "{frontier} na froncie, {superseded} pokonanych, {rejected} odrzuconych, {unmeasured} niezmierzonych. {variants} hipotez, {trials} pomiarów.",
+  "brief_frontier": "Na froncie ({count}):",
+  "brief_rejected": "Odrzucone, nie powtarzać ({count}):",
+  "brief_unmeasured": "Jeszcze niezmierzone ({count}):",
+  "brief_omitted": "Jeszcze {count} nie pokazano; zwiększ --limit.",
+  "brief_tree": "Hipotezy ({count}):",
+  "brief_next_seed": "Dalej: zasiej pierwszą hipotezę.",
+  "brief_next_score": "Dalej: zmierz {id} w {metrics}."
 }

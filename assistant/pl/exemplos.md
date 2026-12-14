@@ -22,7 +22,7 @@ acvc score --repo . --key first-run --variant PREFIKS --metric tests_passed=16 -
 ## Zobaczyć, co wciąż konkuruje
 
 ```text
-acvc context --repo . --campaign szukanie
+acvc context --repo . --campaign szukanie --view summary
 acvc frontier --repo . --campaign szukanie
 acvc why --repo . PREFIKS
 acvc recall --repo . --campaign szukanie --query "drzewo"

@@ -2,7 +2,7 @@
 
 Os passos abaixo usam os nomes dos comandos. Uma tentativa é uma hipótese. Uma medição é um ensaio. As tentativas que ninguém superou em todos os números são a fronteira.
 
-1. `acvc context --campaign NOME` antes de propor, medir ou descartar.
+1. `acvc context --campaign NOME --view summary` antes de propor, medir ou descartar.
 2. Se a campanha não existe: `acvc init --repo .` e `acvc campaign create NOME --metric metrica:higher`.
 3. A primeira hipótese é `seed` da pasta que contém os arquivos da hipótese, com `--premise`, `--assumption`, `--intent` e `--agent`.
 4. Mudou arquivo: `record`. Sem `--parent`, o pai é a hipótese para a qual o workspace aponta. O `record` passa a apontar o workspace para a hipótese nova, então o `record` seguinte encadeia nela. Dois filhos do seed pedem `--parent` com o id do seed, ou `materialize` do seed antes de cada `record`. Não faça outro `seed`.

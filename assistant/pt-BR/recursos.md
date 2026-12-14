@@ -39,7 +39,7 @@ A varredura não lê `.gitignore`. Pula `.git`, `.acvc`, `target`, `node_modules
 
 Leitura, antes de agir:
 
-- `context` — mapa da campanha: problema, causas, agentes, interações, tokens, idade e ramificações.
+- `context` — mapa da campanha: problema, causas, agentes, interações, tokens, idade e ramificações. `--view summary` é a primeira leitura: fronteira, becos sem saída, o que falta medir, ids curtos. `--view tree` é uma tabela com todas as hipóteses. `--view full` é o mapa inteiro e é grande. Uma tabela traz `cols` uma vez e um array por linha; `n` é o tamanho real e `omitted` as linhas cortadas (`--limit`, `--depth` na tree, `--ids full` para ids de 64 hex).
 - `guide` — comandos mais o mapa do repositório aberto.
 - `frontier` — o que ainda compete.
 - `why` — uma hipótese: causa, medição, quem a superou, pais e filhos. Aceita vários ids e lista as promoções de cada um.

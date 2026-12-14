@@ -207,5 +207,13 @@
   "promotion_forced": "Promoted to {dest} by force. Status then: {status}. Reason: {reason}",
   "promotion_pending": "Promotion to {dest} started and did not finish; promote again to finish it.",
   "warn_shared_network": "This store is on a network folder ({detail}): {path}. File locks and SQLite can lose writes there. Keep .acvc on a local disk.",
-  "warn_shared_synced": "This store is in a synced folder ({detail}): {path}. The sync client can copy .acvc half-written and lose data. Keep it on a local disk or exclude .acvc from the sync."
+  "warn_shared_synced": "This store is in a synced folder ({detail}): {path}. The sync client can copy .acvc half-written and lose data. Keep it on a local disk or exclude .acvc from the sync.",
+  "brief_counts": "{frontier} on the frontier, {superseded} beaten, {rejected} rejected, {unmeasured} not measured. {variants} hypotheses, {trials} measurements.",
+  "brief_frontier": "On the frontier ({count}):",
+  "brief_rejected": "Rejected, do not repeat ({count}):",
+  "brief_unmeasured": "Not measured yet ({count}):",
+  "brief_omitted": "{count} more not shown; raise --limit.",
+  "brief_tree": "Hypotheses ({count}):",
+  "brief_next_seed": "Next: seed the first hypothesis.",
+  "brief_next_score": "Next: score {id} on {metrics}."
 }

@@ -39,7 +39,7 @@ Le parcours ne lit pas `.gitignore`. Il saute `.git`, `.acvc`, `target`, `node_m
 
 Lecture, avant d'agir :
 
-- `context` — carte de la campagne : problème, causes, agents, interactions, jetons, âge et ramifications.
+- `context` — carte de la campagne : problème, causes, agents, interactions, jetons, âge et ramifications. `--view summary` est la première lecture : frontière, impasses, ce qui manque de mesure, ids courts. `--view tree` est une table de toutes les hypothèses. `--view full` est la carte entière et elle est grande. Une table donne `cols` une fois et un tableau par ligne ; `n` est sa vraie longueur et `omitted` les lignes coupées (`--limit`, `--depth` pour tree, `--ids full` pour des ids de 64 hex).
 - `guide` — les commandes plus la carte du dépôt ouvert.
 - `frontier` — ce qui est encore en concurrence.
 - `why` — une hypothèse : cause, mesure, qui l'a dépassée, parents et enfants. Accepte plusieurs ids et liste les promotions de chacun.

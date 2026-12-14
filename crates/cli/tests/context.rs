@@ -160,7 +160,7 @@ fn guide_names_context_before_the_other_commands() {
         String::from_utf8_lossy(&output.stderr)
     );
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("\"read_first\":\"context\""), "{text}");
+    assert!(text.contains("\"read_first\":\"context --view summary\""), "{text}");
     assert!(text.contains("O mapa da campanha aberta"), "{text}");
     assert!(!text.contains("64 arquivos"), "{text}");
     assert!(!text.contains("o problema em uma frase"), "{text}");

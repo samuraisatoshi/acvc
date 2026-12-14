@@ -2,7 +2,7 @@
 
 De stappen hieronder gebruiken de namen van de commando's. Een poging is een hypothese. Een meting is een proef. De pogingen die niemand op elk getal heeft verslagen, zijn de grens.
 
-1. `acvc context --campaign NAAM` voordat je voorstelt, meet of weggooit.
+1. `acvc context --campaign NAAM --view summary` voordat je voorstelt, meet of weggooit.
 2. Als de campagne niet bestaat: `acvc init --repo .` en `acvc campaign create NAAM --metric maat:higher`.
 3. De eerste hypothese is `seed` van de map met de bestanden van de hypothese, met `--premise`, `--assumption`, `--intent` en `--agent`.
 4. Een bestand veranderde: `record`. Zonder `--parent` is de ouder de hypothese waar de workspace naar wijst. `record` wijst de workspace daarna naar de nieuwe hypothese, dus de volgende `record` ketent daarop. Twee kinderen van de seed vragen `--parent` met het seed-id, of `materialize` van de seed vóór elke `record`. Doe geen tweede `seed`.

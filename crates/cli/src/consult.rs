@@ -4,7 +4,49 @@ use acvc_app::ContextNode;
 use acvc_app::ContextReport;
 use serde_json::{Value, json};
 
+use crate::args::{Ids, ViewKind};
 use crate::present::{beaten_json, beaten_line, count, hex};
+
+pub const SUMMARY_LIMIT: usize = 10;
+const TREE_LIMIT: usize = 50;
+
+/// The view an agent asked for; an option that the view ignores is an error, not a silent drop.
+pub fn view(
+    app: &acvc_app::App,
+    report: &ContextReport,
+    asked: (ViewKind, Option<u32>, Option<usize>, Option<Ids>),
+) -> acvc_domain::Result<(Value, String)> {
+    let (kind, limit, depth, ids) = asked;
+    let stray = |name: &str, given: bool, allowed: &str| {
+        if given {
+            Err(acvc_domain::coded(
+                &acvc_domain::INVALID_USAGE,
+                "option does not apply to this view",
+            )
+            .ctx("option", name)
+            .ctx("valid_for", allowed))
+        } else {
+            Ok(())
+        }
+    };
+    match kind {
+        ViewKind::Full => {
+            stray("limit", limit.is_some(), "summary, tree")?;
+            stray("depth", depth.is_some(), "tree")?;
+            stray("ids", ids.is_some(), "summary, tree")?;
+            Ok(context(report))
+        }
+        ViewKind::Summary => {
+            stray("depth", depth.is_some(), "tree")?;
+            let limit = limit.map_or(SUMMARY_LIMIT, |n| n as usize);
+            crate::brief::summary(app, report, limit, ids.unwrap_or(Ids::Short))
+        }
+        ViewKind::Tree => {
+            let limit = limit.map_or(TREE_LIMIT, |n| n as usize);
+            crate::brief::tree(app, report, limit, depth, ids.unwrap_or(Ids::Short))
+        }
+    }
+}
 
 pub fn context(report: &ContextReport) -> (Value, String) {
     let problem = problem_of(&report.graph);
@@ -90,7 +132,7 @@ fn node_json(node: &ContextNode) -> Value {
     })
 }
 
-fn problem_of(graph: &[ContextNode]) -> String {
+pub(crate) fn problem_of(graph: &[ContextNode]) -> String {
     match graph {
         [] => acvc_text::tr("no_hypothesis_yet").to_string(),
         [one] => one.claim.clone(),
@@ -107,7 +149,7 @@ fn problem_of(graph: &[ContextNode]) -> String {
     }
 }
 
-fn need_of(graph: &[ContextNode]) -> String {
+pub(crate) fn need_of(graph: &[ContextNode]) -> String {
     let mut parts = Vec::new();
     collect_causes(graph, &mut parts);
     if parts.len() == 1 {

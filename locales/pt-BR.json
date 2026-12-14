@@ -207,5 +207,13 @@
   "promotion_forced": "Promovida para {dest} à força. Estado na hora: {status}. Motivo: {reason}",
   "promotion_pending": "A promoção para {dest} começou e não terminou; promova de novo para concluir.",
   "warn_shared_network": "Este store está em uma pasta de rede ({detail}): {path}. Travas de arquivo e SQLite podem perder escritas ali. Mantenha o .acvc em um disco local.",
-  "warn_shared_synced": "Este store está em uma pasta sincronizada ({detail}): {path}. O cliente de sincronização pode copiar o .acvc pela metade e perder dados. Mantenha-o em um disco local ou exclua o .acvc da sincronização."
+  "warn_shared_synced": "Este store está em uma pasta sincronizada ({detail}): {path}. O cliente de sincronização pode copiar o .acvc pela metade e perder dados. Mantenha-o em um disco local ou exclua o .acvc da sincronização.",
+  "brief_counts": "{frontier} na fronteira, {superseded} superadas, {rejected} rejeitadas, {unmeasured} sem medição. {variants} hipóteses, {trials} medições.",
+  "brief_frontier": "Na fronteira ({count}):",
+  "brief_rejected": "Rejeitadas, não repetir ({count}):",
+  "brief_unmeasured": "Ainda sem medição ({count}):",
+  "brief_omitted": "Mais {count} não mostradas; aumente --limit.",
+  "brief_tree": "Hipóteses ({count}):",
+  "brief_next_seed": "Próximo: semear a primeira hipótese.",
+  "brief_next_score": "Próximo: medir {id} em {metrics}."
 }
