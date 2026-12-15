@@ -213,5 +213,7 @@
   "effect_status": "Stan: {status}.",
   "effect_entered": "Weszła na front.",
   "effect_beat": "Pokonała: {ids}.",
-  "next_record": "Dalej: zapisz na podstawie {id}."
+  "next_record": "Dalej: zapisz na podstawie {id}.",
+  "research_loop_intro": "Pracuj nad kampanią ACVC {campaign}. Powtarzaj tę pętlę do końca pracy: przeczytaj ją przez `context`, zapisz jedną hipotezę, zmierz ją, potem zdecyduj: odrzuć ją albo rozwijaj dalej. Stosuj kontrakt poniżej.",
+  "research_loop_intro_any": "Pracuj nad kampanią ACVC tego repozytorium. Powtarzaj tę pętlę do końca pracy: przeczytaj ją przez `context`, zapisz jedną hipotezę, zmierz ją, potem zdecyduj: odrzuć ją albo rozwijaj dalej. Stosuj kontrakt poniżej."
 }

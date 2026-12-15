@@ -213,5 +213,7 @@
   "effect_status": "Estado: {status}.",
   "effect_entered": "Entró en la frontera.",
   "effect_beat": "Superó: {ids}.",
-  "next_record": "Siguiente: registrar a partir de {id}."
+  "next_record": "Siguiente: registrar a partir de {id}.",
+  "research_loop_intro": "Trabaja en la campaña ACVC {campaign}. Repite este ciclo hasta terminar: léela con `context`, registra una hipótesis, mídela y decide: recházala o construye sobre ella. Sigue el contrato de abajo.",
+  "research_loop_intro_any": "Trabaja en la campaña ACVC de este repositorio. Repite este ciclo hasta terminar: léela con `context`, registra una hipótesis, mídela y decide: recházala o construye sobre ella. Sigue el contrato de abajo."
 }

@@ -66,7 +66,7 @@ Viewers, allemaal roepen ze het uitvoerbare bestand aan:
 
 - `web` — pagina op `127.0.0.1:9420`.
 - `tui` — terminal.
-- `mcp` — stdio-server. Hij opent SQLite niet. Elk gereedschap voert het binaire bestand opnieuw uit. De gereedschappen zijn de commando's van de agent; `tui`, `web`, `serve`, `obsidian` en `mcp` staan niet in de lijst en weigeren. Elk invoerschema is gesloten: een onbekend veld, een verkeerd type of een waarde buiten de keuzes faalt met `invalid_arguments` en `context.field`, nooit met tekst van de opdrachtregel. Het resultaat komt als tekst en als `structuredContent` (een array is `{"items": [...]}`); de leesgereedschappen publiceren een `outputSchema`.
+- `mcp` — stdio-server. Hij opent SQLite niet. Elk gereedschap voert het binaire bestand opnieuw uit. De gereedschappen zijn de commando's van de agent; `tui`, `web`, `serve`, `obsidian` en `mcp` staan niet in de lijst en weigeren. Elk invoerschema is gesloten: een onbekend veld, een verkeerd type of een waarde buiten de keuzes faalt met `invalid_arguments` en `context.field`, nooit met tekst van de opdrachtregel. Het resultaat komt als tekst en als `structuredContent` (een array is `{"items": [...]}`); de leesgereedschappen publiceren een `outputSchema`. De prompt `research_loop` (`prompts/list`, `prompts/get`, optioneel argument `campaign`) start de lus: de tekst bestaat uit de documenten `como-usar` en `boas-praticas` van dit contract, in de taal van de computer.
 - `obsidian` — installeert de viewer in de vault. Het commando in Obsidian is Open ACVC.
 
 Remote: `serve`, `push`, `fetch`. De remote doet geen checkout en geen merge. Hij stuurt een object niet opnieuw als de andere kant het al heeft.

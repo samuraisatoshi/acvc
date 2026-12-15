@@ -13,6 +13,7 @@ mod force;
 mod guide;
 mod locate;
 mod mcp;
+mod mcp_prompts;
 mod mcp_tools;
 mod notes;
 mod obsidian;

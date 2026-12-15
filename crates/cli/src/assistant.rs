@@ -57,6 +57,11 @@ pub fn document(part: Option<&str>) -> Result<(Value, String)> {
     Ok((value, text))
 }
 
+/// One document of the contract, in the language of this computer.
+pub fn part_text(name: &str) -> &'static str {
+    text_of(acvc_text::active(), name)
+}
+
 fn text_of(lang: Lang, name: &str) -> &'static str {
     match (lang, name) {
         (Lang::PtBr, "indice") => include_str!("../../../assistant/pt-BR/indice.md"),

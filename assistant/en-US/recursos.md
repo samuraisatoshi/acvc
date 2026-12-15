@@ -66,7 +66,7 @@ Viewers, all of them call the executable:
 
 - `web` — page at `127.0.0.1:9420`.
 - `tui` — terminal.
-- `mcp` — stdio server. It does not open SQLite. Each tool re-executes the binary. The tools are the agent commands; `tui`, `web`, `serve`, `obsidian` and `mcp` are not listed and refuse. Every input schema is closed: an unknown field, a wrong type or a value outside the choices fails with `invalid_arguments` and `context.field`, never with command-line text. A result comes as text and as `structuredContent` (an array is `{"items": [...]}`); the read tools publish an `outputSchema`.
+- `mcp` — stdio server. It does not open SQLite. Each tool re-executes the binary. The tools are the agent commands; `tui`, `web`, `serve`, `obsidian` and `mcp` are not listed and refuse. Every input schema is closed: an unknown field, a wrong type or a value outside the choices fails with `invalid_arguments` and `context.field`, never with command-line text. A result comes as text and as `structuredContent` (an array is `{"items": [...]}`); the read tools publish an `outputSchema`. The prompt `research_loop` (`prompts/list`, `prompts/get`, optional argument `campaign`) starts the loop: its text is the `como-usar` and `boas-praticas` documents of this contract, in the language of this computer.
 - `obsidian` — installs the viewer in the vault. The Obsidian command is Open ACVC.
 
 Remote: `serve`, `push`, `fetch`. The remote does not check out or merge. It does not resend an object the other side already has.

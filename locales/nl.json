@@ -213,5 +213,7 @@
   "effect_status": "Status: {status}.",
   "effect_entered": "Op de grens gekomen.",
   "effect_beat": "Versloeg: {ids}.",
-  "next_record": "Volgende: vastleggen vanaf {id}."
+  "next_record": "Volgende: vastleggen vanaf {id}.",
+  "research_loop_intro": "Werk aan de ACVC-campagne {campaign}. Herhaal deze lus tot het werk klaar is: lees haar met `context`, leg één hypothese vast, meet haar en beslis dan: verwerp haar of bouw erop voort. Volg het contract hieronder.",
+  "research_loop_intro_any": "Werk aan de ACVC-campagne van deze repository. Herhaal deze lus tot het werk klaar is: lees haar met `context`, leg één hypothese vast, meet haar en beslis dan: verwerp haar of bouw erop voort. Volg het contract hieronder."
 }
