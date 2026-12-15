@@ -66,7 +66,7 @@ Podglądy, wszystkie wołają program:
 
 - `web` — strona pod `127.0.0.1:9420`.
 - `tui` — terminal.
-- `mcp` — serwer stdio. Nie otwiera SQLite. Każde narzędzie uruchamia plik binarny od nowa. Narzędzia to polecenia agenta; `tui`, `web`, `serve`, `obsidian` i `mcp` nie są wymienione i odmawiają. Każdy schemat wejścia jest zamknięty: nieznane pole, zły typ lub wartość spoza opcji kończy się błędem `invalid_arguments` z `context.field`, nigdy tekstem wiersza poleceń. Wynik przychodzi jako tekst i jako `structuredContent` (tablica to `{"items": [...]}`); narzędzia odczytu publikują `outputSchema`.
+- `mcp` — serwer stdio. Nie otwiera SQLite. Każde narzędzie uruchamia plik binarny od nowa. Narzędzia to polecenia agenta; `tui`, `web`, `serve`, `obsidian` i `mcp` nie są wymienione i odmawiają. Każdy schemat wejścia jest zamknięty: nieznane pole, zły typ lub wartość spoza opcji kończy się błędem `invalid_arguments` z `context.field`, nigdy tekstem wiersza poleceń. Wynik przychodzi jako tekst i jako `structuredContent` (tablica to `{"items": [...]}`); narzędzia odczytu publikują `outputSchema`. Prompt `research_loop` (`prompts/list`, `prompts/get`, opcjonalny argument `campaign`) uruchamia pętlę: jego tekst to dokumenty `como-usar` i `boas-praticas` tego kontraktu, w języku komputera.
 - `obsidian` — instaluje podgląd w vault. Polecenie w Obsidian to Open ACVC.
 
 Zdalnie: `serve`, `push`, `fetch`. Strona zdalna nie robi checkoutu ani merge. Nie wysyła ponownie obiektu, który druga strona już ma.

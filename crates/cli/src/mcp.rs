@@ -6,7 +6,7 @@ use acvc_domain::{
 };
 use serde_json::{Value, json};
 
-use crate::mcp_tools;
+use crate::{mcp_prompts, mcp_tools};
 
 const PARSE_ERROR: i64 = -32700;
 const MAX_FRAME: usize = 8 * 1024 * 1024;
@@ -46,11 +46,13 @@ fn handle(message: Value) -> Option<Value> {
                 .pointer("/params/protocolVersion")
                 .and_then(Value::as_str)
                 .unwrap_or("2024-11-05"),
-            "capabilities": {"tools": {}},
+            "capabilities": {"tools": {}, "prompts": {}},
             "serverInfo": {"name": "acvc", "version": env!("CARGO_PKG_VERSION")}
         })),
         Some("tools/list") => Ok(mcp_tools::list_tools()),
         Some("tools/call") => call(&message),
+        Some("prompts/list") => Ok(mcp_prompts::list()),
+        Some("prompts/get") => prompt(&message),
         Some(method) => Err(coded(&UNKNOWN_METHOD, "method not found").ctx("method", method)),
     };
     Some(match result {
@@ -63,7 +65,7 @@ fn rpc_code(err: &Error) -> i64 {
     match err.code() {
         ErrorCode::InvalidRequest => -32600,
         ErrorCode::UnknownMethod => -32601,
-        ErrorCode::UnknownTool | ErrorCode::InvalidArguments => -32602,
+        ErrorCode::UnknownTool | ErrorCode::UnknownPrompt | ErrorCode::InvalidArguments => -32602,
         _ => -32603,
     }
 }
@@ -98,6 +100,15 @@ fn call(message: &Value) -> Result<Value> {
         result["structuredContent"] = structured;
     }
     Ok(result)
+}
+
+fn prompt(message: &Value) -> Result<Value> {
+    let name = message
+        .pointer("/params/name")
+        .and_then(Value::as_str)
+        .ok_or_else(|| coded(&INVALID_ARGUMENTS, "prompt name is missing"))?;
+    let arguments = message.pointer("/params/arguments").unwrap_or(&Value::Null);
+    mcp_prompts::get(name, arguments)
 }
 
 fn read_message(reader: &mut impl BufRead) -> Result<Option<Frame>> {

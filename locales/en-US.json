@@ -219,5 +219,7 @@
   "effect_status": "Status: {status}.",
   "effect_entered": "Entered the frontier.",
   "effect_beat": "Beat: {ids}.",
-  "next_record": "Next: record from {id}."
+  "next_record": "Next: record from {id}.",
+  "research_loop_intro": "Work on the ACVC campaign {campaign}. Run this loop until the work is done: read it with `context`, record one hypothesis, score it, then decide: reject it or build on it. Follow the contract below.",
+  "research_loop_intro_any": "Work on the ACVC campaign of this repository. Run this loop until the work is done: read it with `context`, record one hypothesis, score it, then decide: reject it or build on it. Follow the contract below."
 }
