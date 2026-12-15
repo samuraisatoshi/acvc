@@ -98,6 +98,10 @@ Chame a ferramenta `assistant` primeiro, com o argumento opcional `part`. As out
 
 O servidor também oferece o prompt `research_loop` (`prompts/list`, `prompts/get`, argumento opcional `campaign`). Um runner pode listá-lo como comando pronto. O texto são os documentos `como-usar` e `boas-praticas` do `acvc assistant`, no idioma do computador, então não há segunda cópia para manter.
 
+#### Ser avisado quando a fronteira muda
+
+A fronteira de cada campanha é o recurso MCP `acvc://campaign/<nome>/frontier` (`resources/list`, `resources/read`). Ele usa o repositório achado a partir da pasta do servidor. Um agente que espera outros agentes chama `resources/subscribe` uma vez. O servidor então envia `notifications/resources/updated` até 2 segundos depois de uma mudança nessa fronteira, e não envia nada quando uma escrita deixa a fronteira como estava. O servidor olha a pasta do armazenamento duas vezes por segundo e só lê a fronteira de novo quando um arquivo mudou. O aviso é uma dica, não o dado: leia o recurso, ou chame `frontier`, para saber a verdade. `resources/unsubscribe` interrompe o aviso.
+
 #### Configurar um runner
 
 `acvc setup claude-code`, `acvc setup opencode` e `acvc setup antigravity` escrevem a entrada no projeto (`.mcp.json`, `opencode.json`, `.agents/mcp_config.json`). Primeiro sobem o comando (`--command`, padrão `acvc` no `PATH`) e pedem as ferramentas e o prompt `research_loop`; só gravam se o servidor responder. As outras entradas e chaves ficam. Um arquivo que não é JSON puro (comentários, vírgula final) ou que usa o formato do OpenCode 1 é recusado e não é tocado. `--dry-run` mostra o arquivo e não grava nada. As chaves saem em ordem alfabética. Uma pessoa executa o `setup`; ele não é uma ferramenta MCP. Uma página, uma TUI ou um editor que quer os dados chama esse executável. Não reimplementa o grafo.

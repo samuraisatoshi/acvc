@@ -9,6 +9,7 @@ pub enum ErrorCode {
     UnknownMethod,
     UnknownTool,
     UnknownPrompt,
+    UnknownResource,
     InvalidRequest,
     InvalidArguments,
     InvalidUsage,
@@ -34,10 +35,11 @@ pub enum ErrorCode {
 }
 
 impl ErrorCode {
-    pub const ALL: [ErrorCode; 25] = [
+    pub const ALL: [ErrorCode; 26] = [
         ErrorCode::UnknownMethod,
         ErrorCode::UnknownTool,
         ErrorCode::UnknownPrompt,
+        ErrorCode::UnknownResource,
         ErrorCode::InvalidRequest,
         ErrorCode::InvalidArguments,
         ErrorCode::InvalidUsage,
@@ -67,6 +69,7 @@ impl ErrorCode {
             ErrorCode::UnknownMethod => "unknown_method",
             ErrorCode::UnknownTool => "unknown_tool",
             ErrorCode::UnknownPrompt => "unknown_prompt",
+            ErrorCode::UnknownResource => "unknown_resource",
             ErrorCode::InvalidArguments => "invalid_arguments",
             ErrorCode::InvalidRequest => "invalid_request",
             ErrorCode::InvalidUsage => "invalid_usage",
@@ -95,10 +98,11 @@ impl ErrorCode {
     pub const fn hint(self) -> &'static str {
         match self {
             ErrorCode::UnknownMethod => {
-                "Use initialize, tools/list, tools/call, prompts/list or prompts/get."
+                "Use initialize, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read, resources/subscribe or resources/unsubscribe."
             }
             ErrorCode::UnknownTool => "Call tools/list for the available tool names.",
             ErrorCode::UnknownPrompt => "Call prompts/list for the available prompt names.",
+            ErrorCode::UnknownResource => "Call resources/list for the available resource URIs.",
             ErrorCode::InvalidArguments => {
                 "Send arguments as a JSON object with the fields tools/list declares."
             }
@@ -176,6 +180,7 @@ impl ErrorCode {
 pub const UNKNOWN_METHOD: ErrorCode = ErrorCode::UnknownMethod;
 pub const UNKNOWN_TOOL: ErrorCode = ErrorCode::UnknownTool;
 pub const UNKNOWN_PROMPT: ErrorCode = ErrorCode::UnknownPrompt;
+pub const UNKNOWN_RESOURCE: ErrorCode = ErrorCode::UnknownResource;
 pub const INVALID_ARGUMENTS: ErrorCode = ErrorCode::InvalidArguments;
 pub const INVALID_REQUEST: ErrorCode = ErrorCode::InvalidRequest;
 pub const INVALID_USAGE: ErrorCode = ErrorCode::InvalidUsage;
