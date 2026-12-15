@@ -1,4 +1,5 @@
 use std::io::{BufRead, BufReader, Read, Write};
+use std::sync::{Arc, Mutex};
 
 use acvc_domain::{
     Error, ErrorCode, INTERNAL, INVALID_ARGUMENTS, INVALID_REQUEST, IO_FAILURE, Result,
@@ -6,7 +7,8 @@ use acvc_domain::{
 };
 use serde_json::{Value, json};
 
-use crate::{mcp_prompts, mcp_tools};
+use crate::mcp_resources::Watch;
+use crate::{mcp_prompts, mcp_resources, mcp_tools};
 
 const PARSE_ERROR: i64 = -32700;
 const MAX_FRAME: usize = 8 * 1024 * 1024;
@@ -20,20 +22,32 @@ enum Frame {
 pub fn serve() -> Result<()> {
     let stdin = std::io::stdin();
     let mut reader = BufReader::new(stdin.lock());
-    let mut stdout = std::io::stdout().lock();
+    let stdout = Arc::new(Mutex::new(std::io::stdout()));
+    let subscriptions = Arc::new(Watch::default());
+    let notify_out = Arc::clone(&stdout);
+    mcp_resources::watch(
+        Arc::clone(&subscriptions),
+        Arc::new(move |message| {
+            let mut out = notify_out.lock().unwrap_or_else(|p| p.into_inner());
+            if let Err(err) = write_message(&mut *out, message) {
+                eprintln!("acvc mcp: notification not sent: {err}");
+            }
+        }),
+    );
     while let Some(frame) = read_message(&mut reader)? {
         let response = match frame {
-            Frame::Message(message) => handle(message),
+            Frame::Message(message) => handle(message, &subscriptions),
             Frame::Bad(code, err) => Some(failure(Value::Null, code, &err)),
         };
         if let Some(response) = response {
-            write_message(&mut stdout, &response)?;
+            let mut out = stdout.lock().unwrap_or_else(|p| p.into_inner());
+            write_message(&mut *out, &response)?;
         }
     }
     Ok(())
 }
 
-fn handle(message: Value) -> Option<Value> {
+fn handle(message: Value, watch: &Watch) -> Option<Value> {
     let Some(object) = message.as_object() else {
         let err = coded(&INVALID_REQUEST, "request must be a JSON object");
         return Some(failure(Value::Null, rpc_code(&err), &err));
@@ -46,13 +60,21 @@ fn handle(message: Value) -> Option<Value> {
                 .pointer("/params/protocolVersion")
                 .and_then(Value::as_str)
                 .unwrap_or("2024-11-05"),
-            "capabilities": {"tools": {}, "prompts": {}},
+            "capabilities": {"tools": {}, "prompts": {}, "resources": {"subscribe": true}},
             "serverInfo": {"name": "acvc", "version": env!("CARGO_PKG_VERSION")}
         })),
         Some("tools/list") => Ok(mcp_tools::list_tools()),
         Some("tools/call") => call(&message),
         Some("prompts/list") => Ok(mcp_prompts::list()),
         Some("prompts/get") => prompt(&message),
+        Some("resources/list") => mcp_resources::list(),
+        Some("resources/read") => mcp_resources::uri_param(&message).and_then(mcp_resources::read),
+        Some("resources/subscribe") => {
+            mcp_resources::uri_param(&message).and_then(|uri| mcp_resources::subscribe(watch, uri))
+        }
+        Some("resources/unsubscribe") => {
+            mcp_resources::uri_param(&message).map(|uri| mcp_resources::unsubscribe(watch, uri))
+        }
         Some(method) => Err(coded(&UNKNOWN_METHOD, "method not found").ctx("method", method)),
     };
     Some(match result {
@@ -66,6 +88,7 @@ fn rpc_code(err: &Error) -> i64 {
         ErrorCode::InvalidRequest => -32600,
         ErrorCode::UnknownMethod => -32601,
         ErrorCode::UnknownTool | ErrorCode::UnknownPrompt | ErrorCode::InvalidArguments => -32602,
+        ErrorCode::UnknownResource => -32002,
         _ => -32603,
     }
 }

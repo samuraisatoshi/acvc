@@ -98,6 +98,10 @@ Call the tool `assistant` first, with an optional argument `part`. The other too
 
 The server also offers the prompt `research_loop` (`prompts/list`, `prompts/get`, optional argument `campaign`). A runner can list it as a ready command. Its text is the `como-usar` and `boas-praticas` documents of `acvc assistant`, in the language of the computer, so there is no second copy to keep.
 
+#### Be told when the frontier moves
+
+The frontier of each campaign is the MCP resource `acvc://campaign/<name>/frontier` (`resources/list`, `resources/read`). It uses the repository found from the server's folder. An agent that waits for other agents calls `resources/subscribe` once. The server then sends `notifications/resources/updated` within 2 seconds of a change in that frontier, and sends nothing when a write leaves the frontier as it was. The server looks at the store folder twice a second and reads the frontier again only when a file changed. The notice is a hint, not data: read the resource, or call `frontier`, for the truth. `resources/unsubscribe` stops it.
+
 #### Set up a runner
 
 `acvc setup claude-code`, `acvc setup opencode` and `acvc setup antigravity` write the entry into the project (`.mcp.json`, `opencode.json`, `.agents/mcp_config.json`). First they start the command (`--command`, default `acvc` on `PATH`) and ask for its tools and the `research_loop` prompt; they write only if the server answers. Other entries and keys stay. A file that is not plain JSON (comments, trailing commas), or that uses the OpenCode 1 shape, is refused and not touched. `--dry-run` shows the file and writes nothing. Output keys are written sorted. A person runs `setup`; it is not an MCP tool. A page, a TUI, or an editor that wants the data calls this executable. It does not reimplement the graph.
