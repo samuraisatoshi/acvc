@@ -17,6 +17,13 @@ pub enum ViewKind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Runner {
+    ClaudeCode,
+    Opencode,
+    Antigravity,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Ids {
     Short,
     Full,
@@ -267,6 +274,21 @@ pub enum Command {
         /// Who spent them: the agent or model name.
         #[arg(long, default_value = "agent")]
         agent: String,
+    },
+    /// Write the MCP entry of one runner into a project, then check that it answers. A person runs it.
+    Setup {
+        /// Runner to configure: `claude-code`, `opencode` or `antigravity`.
+        #[arg(value_enum)]
+        runner: Runner,
+        /// Project folder that receives the config file. Default: the current folder.
+        #[arg(long)]
+        dir: Option<PathBuf>,
+        /// Command that starts ACVC. Default: `acvc`, found on `PATH`.
+        #[arg(long, default_value = "acvc")]
+        command: String,
+        /// Run the check and show the file, but write nothing.
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Open the terminal interface for a person.
     Tui,
