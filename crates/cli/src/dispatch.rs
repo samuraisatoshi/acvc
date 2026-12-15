@@ -289,6 +289,17 @@ pub fn dispatch(cli: Cli) -> Result<()> {
                 format!("campanha {campaign} soma {total} tokens"),
             );
         }
+        Command::Setup {
+            runner,
+            dir,
+            command,
+            dry_run,
+        } => {
+            let dir = dir.unwrap_or_else(|| PathBuf::from("."));
+            let done = crate::setup::run(runner, &dir, &command, dry_run)?;
+            let (value, text) = crate::setup::render(&done);
+            emit(format, value, text);
+        }
         Command::Tui => acvc_tui::run(&from_repo(repo)?)?,
         Command::Mcp => crate::mcp::serve()?,
         Command::Web { bind } => crate::web::listen(repo, &bind, format)?,

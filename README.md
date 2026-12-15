@@ -96,7 +96,11 @@ Every write (`record`, `score`, `reject`) answers with `status`, and with `next`
 
 Call the tool `assistant` first, with an optional argument `part`. The other tools are the CLI verbs. Pass `repo` when the campaign is not in the server's current directory. `tui`, `web`, `serve`, `obsidian` and `mcp` are for a person: they are not listed and they refuse under MCP. Every input schema is closed. An unknown field, a wrong type, a value outside the choices or a missing required argument fails with `invalid_arguments` and `context.field`; the error never carries command-line parser text. A result comes as text and as `structuredContent` (an array is wrapped as `{"items": [...]}`), the read tools publish an `outputSchema`, and every tool carries `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`.
 
-The server also offers the prompt `research_loop` (`prompts/list`, `prompts/get`, optional argument `campaign`). A runner can list it as a ready command. Its text is the `como-usar` and `boas-praticas` documents of `acvc assistant`, in the language of the computer, so there is no second copy to keep. A page, a TUI, or an editor that wants the data calls this executable. It does not reimplement the graph.
+The server also offers the prompt `research_loop` (`prompts/list`, `prompts/get`, optional argument `campaign`). A runner can list it as a ready command. Its text is the `como-usar` and `boas-praticas` documents of `acvc assistant`, in the language of the computer, so there is no second copy to keep.
+
+#### Set up a runner
+
+`acvc setup claude-code`, `acvc setup opencode` and `acvc setup antigravity` write the entry into the project (`.mcp.json`, `opencode.json`, `.agents/mcp_config.json`). First they start the command (`--command`, default `acvc` on `PATH`) and ask for its tools and the `research_loop` prompt; they write only if the server answers. Other entries and keys stay. A file that is not plain JSON (comments, trailing commas), or that uses the OpenCode 1 shape, is refused and not touched. `--dry-run` shows the file and writes nothing. Output keys are written sorted. A person runs `setup`; it is not an MCP tool. A page, a TUI, or an editor that wants the data calls this executable. It does not reimplement the graph.
 
 ## One campaign
 

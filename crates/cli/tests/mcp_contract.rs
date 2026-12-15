@@ -108,7 +108,7 @@ fn only_the_agent_commands_are_listed_and_cli_only_ones_are_refused() {
         .iter()
         .map(|tool| tool["name"].as_str().unwrap().to_string())
         .collect();
-    for hidden in ["tui", "web", "serve", "obsidian", "mcp"] {
+    for hidden in ["tui", "web", "serve", "obsidian", "mcp", "setup"] {
         assert!(
             !names.iter().any(|name| name == hidden),
             "{hidden} is listed"

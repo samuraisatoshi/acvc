@@ -96,7 +96,11 @@ Toda escrita (`record`, `score`, `reject`) responde com `status` e com `next`: a
 
 Chame a ferramenta `assistant` primeiro, com o argumento opcional `part`. As outras ferramentas são os verbos da CLI. Passe `repo` quando a campanha não está no diretório atual do servidor. `tui`, `web`, `serve`, `obsidian` e `mcp` são para uma pessoa: não são listados e recusam sob o MCP. Todo schema de entrada é fechado. Campo desconhecido, tipo errado, valor fora das opções ou argumento obrigatório ausente falha com `invalid_arguments` e `context.field`; o erro nunca traz texto do parser da linha de comando. O resultado vem como texto e como `structuredContent` (um array vira `{"items": [...]}`), as ferramentas de leitura publicam um `outputSchema` e toda ferramenta traz `readOnlyHint`, `destructiveHint`, `idempotentHint` e `openWorldHint`.
 
-O servidor também oferece o prompt `research_loop` (`prompts/list`, `prompts/get`, argumento opcional `campaign`). Um runner pode listá-lo como comando pronto. O texto são os documentos `como-usar` e `boas-praticas` do `acvc assistant`, no idioma do computador, então não há segunda cópia para manter. Uma página, uma TUI ou um editor que quer os dados chama esse executável. Não reimplementa o grafo.
+O servidor também oferece o prompt `research_loop` (`prompts/list`, `prompts/get`, argumento opcional `campaign`). Um runner pode listá-lo como comando pronto. O texto são os documentos `como-usar` e `boas-praticas` do `acvc assistant`, no idioma do computador, então não há segunda cópia para manter.
+
+#### Configurar um runner
+
+`acvc setup claude-code`, `acvc setup opencode` e `acvc setup antigravity` escrevem a entrada no projeto (`.mcp.json`, `opencode.json`, `.agents/mcp_config.json`). Primeiro sobem o comando (`--command`, padrão `acvc` no `PATH`) e pedem as ferramentas e o prompt `research_loop`; só gravam se o servidor responder. As outras entradas e chaves ficam. Um arquivo que não é JSON puro (comentários, vírgula final) ou que usa o formato do OpenCode 1 é recusado e não é tocado. `--dry-run` mostra o arquivo e não grava nada. As chaves saem em ordem alfabética. Uma pessoa executa o `setup`; ele não é uma ferramenta MCP. Uma página, uma TUI ou um editor que quer os dados chama esse executável. Não reimplementa o grafo.
 
 ## Uma campanha
 

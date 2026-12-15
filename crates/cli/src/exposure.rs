@@ -5,7 +5,7 @@ use crate::args::Command;
 pub const MCP_ENV: &str = "ACVC_MCP";
 
 /// The commands that take over a terminal, open a listener or install files for a person.
-pub const CLI_ONLY: [&str; 5] = ["tui", "web", "serve", "obsidian", "mcp"];
+pub const CLI_ONLY: [&str; 6] = ["tui", "web", "serve", "obsidian", "mcp", "setup"];
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Exposure {
@@ -40,6 +40,7 @@ pub fn of(command: &Command) -> Exposure {
         | Command::Spend { .. } => Exposure::Agent,
         Command::Serve { .. }
         | Command::Tui
+        | Command::Setup { .. }
         | Command::Mcp
         | Command::Web { .. }
         | Command::Obsidian { .. } => Exposure::CliOnly,
@@ -53,17 +54,26 @@ mod tests {
     use super::*;
     use crate::args::Cli;
 
+    /// `setup` needs its runner to parse.
+    fn words(name: &str) -> Vec<&str> {
+        let mut words = vec!["acvc", name];
+        if name == "setup" {
+            words.push("opencode");
+        }
+        words
+    }
+
     #[test]
     fn the_cli_only_names_are_the_commands_marked_cli_only() {
         for name in CLI_ONLY {
-            let cli = Cli::try_parse_from(["acvc", name]).unwrap();
+            let cli = Cli::try_parse_from(words(name)).unwrap();
             assert_eq!(of(&cli.command), Exposure::CliOnly, "{name}");
         }
         let marked = Cli::command()
             .get_subcommands()
             .filter(|sub| sub.get_name() != "help")
             .filter(|sub| {
-                Cli::try_parse_from(["acvc", sub.get_name()])
+                Cli::try_parse_from(words(sub.get_name()))
                     .is_ok_and(|cli| of(&cli.command) == Exposure::CliOnly)
             })
             .count();

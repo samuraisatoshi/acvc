@@ -19,6 +19,7 @@ mod notes;
 mod obsidian;
 mod present;
 mod remote;
+mod setup;
 mod trace;
 mod web;
 mod web_page;

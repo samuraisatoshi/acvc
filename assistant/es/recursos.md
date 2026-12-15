@@ -67,6 +67,7 @@ Visores, todos llaman al ejecutable:
 - `web` — página en `127.0.0.1:9420`.
 - `tui` — terminal.
 - `mcp` — servidor stdio. No abre el SQLite. Cada herramienta reejecuta el binario. Las herramientas son los comandos del agente; `tui`, `web`, `serve`, `obsidian` y `mcp` no se listan y rechazan. Todo esquema de entrada es cerrado: un campo desconocido, un tipo erróneo o un valor fuera de las opciones falla con `invalid_arguments` y `context.field`, nunca con texto de la línea de comandos. El resultado llega como texto y como `structuredContent` (un array es `{"items": [...]}`); las herramientas de lectura publican un `outputSchema`. El prompt `research_loop` (`prompts/list`, `prompts/get`, argumento opcional `campaign`) inicia el ciclo: su texto son los documentos `como-usar` y `boas-praticas` de este contrato, en el idioma del ordenador.
+- `setup <runner>` — `claude-code` escribe `.mcp.json`, `opencode` escribe `opencode.json`, `antigravity` escribe `.agents/mcp_config.json`, siempre en la carpeta del proyecto (`--dir`). Arranca el comando que va a escribir (`--command`, por defecto `acvc`), pide la lista de herramientas y el prompt `research_loop`, y solo escribe si responden. Las otras entradas se conservan; un archivo que no es JSON puro se rechaza y no se toca. `--dry-run` no escribe nada. Lo ejecuta una persona; no es una herramienta MCP.
 - `obsidian` — instala el visor en el vault. El comando en Obsidian es Open ACVC.
 
 Remoto: `serve`, `push`, `fetch`. El remoto no hace checkout ni merge. No reenvía un objeto que el otro lado ya tiene.
