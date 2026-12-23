@@ -2,7 +2,7 @@ use acvc_domain::{INVALID_INPUT, Result, coded};
 use acvc_text::Lang;
 use serde_json::{Value, json};
 
-const NAMES: &[&str] = &[
+pub const NAMES: &[&str] = &[
     "indice",
     "objetivo",
     "recursos",

@@ -12,7 +12,7 @@ use crate::{mcp_prompts, mcp_resources, mcp_tools};
 
 const PARSE_ERROR: i64 = -32700;
 const MAX_FRAME: usize = 8 * 1024 * 1024;
-const INSTRUCTIONS: &str = "ACVC records code hypotheses, trials, and the Pareto frontier outside Git. Start each session with context (default view=summary, token-budgeted) or prompts/get research_loop. After editing files, call record then score with a stable idempotency key; write responses include changed and next. Subscribe to acvc://campaign/<name>/frontier instead of polling.";
+const INSTRUCTIONS: &str = "ACVC records code hypotheses, trials, and the Pareto frontier outside Git. Start with context (default view=summary, token-budgeted), prompts/get research_loop, or read acvc://contract (or acvc://contract/<part>). After editing files, call record then score with a stable idempotency key; write responses include changed and next. Subscribe to acvc://campaign/<name>/frontier instead of polling.";
 
 /// A frame the server read: a JSON value, or a frame it must answer with an error.
 enum Frame {
@@ -71,6 +71,7 @@ fn handle(message: Value, watch: &Watch) -> Option<Value> {
         Some("prompts/list") => Ok(mcp_prompts::list()),
         Some("prompts/get") => prompt(&message),
         Some("resources/list") => mcp_resources::list(),
+        Some("resources/templates/list") => Ok(mcp_resources::templates()),
         Some("resources/read") => mcp_resources::uri_param(&message).and_then(mcp_resources::read),
         Some("resources/subscribe") => {
             mcp_resources::uri_param(&message).and_then(|uri| mcp_resources::subscribe(watch, uri))

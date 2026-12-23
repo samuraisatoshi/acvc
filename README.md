@@ -100,7 +100,7 @@ The server also offers the prompt `research_loop` (`prompts/list`, `prompts/get`
 
 #### Be told when the frontier moves
 
-The frontier of each campaign is the MCP resource `acvc://campaign/<name>/frontier` (`resources/list`, `resources/read`). It uses the repository found from the server's folder. An agent that waits for other agents calls `resources/subscribe` once. The server then sends `notifications/resources/updated` within 2 seconds of a change in that frontier, and sends nothing when a write leaves the frontier as it was. The server looks at the store folder twice a second and reads the frontier again only when a file changed. The notice is a hint, not data: read the resource, or call `frontier`, for the truth. `resources/unsubscribe` stops it.
+The frontier of each campaign is the MCP resource `acvc://campaign/<name>/frontier` (`resources/list`, `resources/read`). It uses the repository found from the server's folder. An agent that waits for other agents calls `resources/subscribe` once. The server then sends `notifications/resources/updated` within 2 seconds of a change in that frontier, and sends nothing when a write leaves the frontier as it was. The server looks at the store folder twice a second and reads the frontier again only when a file changed. The notice is a hint, not data: read the resource, or call `frontier`, for the truth. `resources/unsubscribe` stops it. The canonical operational contract is also exposed as the MCP resources `acvc://contract` and `acvc://contract/<part>` (`resources/list`, `resources/templates/list`, `resources/read`).
 
 #### Set up a runner
 
