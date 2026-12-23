@@ -104,7 +104,7 @@ The frontier of each campaign is the MCP resource `acvc://campaign/<name>/fronti
 
 #### Set up a runner
 
-`acvc setup claude-code`, `acvc setup opencode` and `acvc setup antigravity` write the entry into the project (`.mcp.json`, `opencode.json`, `.agents/mcp_config.json`). First they start the command (`--command`, default `acvc` on `PATH`) and ask for its tools and the `research_loop` prompt; they write only if the server answers. Other entries and keys stay. A file that is not plain JSON (comments, trailing commas), or that uses the OpenCode 1 shape, is refused and not touched. `--dry-run` shows the file and writes nothing. Output keys are written sorted. A person runs `setup`; it is not an MCP tool. A page, a TUI, or an editor that wants the data calls this executable. It does not reimplement the graph.
+`acvc setup claude-code`, `acvc setup opencode` and `acvc setup antigravity` write the entry into the project (`.mcp.json`, `opencode.json`, `.agents/plugins/acvc/mcp_config.json` with `plugin.json`). First they start the command (`--command`, default `acvc` on `PATH`) and ask for its tools and the `research_loop` prompt; they write only if the server answers. Other entries and keys stay. A file that is not plain JSON (comments, trailing commas), or that nests OpenCode servers under `mcp.servers`, is refused and not touched. `--dry-run` shows the file and writes nothing. Output keys are written sorted. A person runs `setup`; it is not an MCP tool. A page, a TUI, or an editor that wants the data calls this executable. It does not reimplement the graph.
 
 ## One campaign
 
