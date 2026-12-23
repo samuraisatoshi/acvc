@@ -100,7 +100,7 @@ O servidor também oferece o prompt `research_loop` (`prompts/list`, `prompts/ge
 
 #### Ser avisado quando a fronteira muda
 
-A fronteira de cada campanha é o recurso MCP `acvc://campaign/<nome>/frontier` (`resources/list`, `resources/read`). Ele usa o repositório achado a partir da pasta do servidor. Um agente que espera outros agentes chama `resources/subscribe` uma vez. O servidor então envia `notifications/resources/updated` até 2 segundos depois de uma mudança nessa fronteira, e não envia nada quando uma escrita deixa a fronteira como estava. O servidor olha a pasta do armazenamento duas vezes por segundo e só lê a fronteira de novo quando um arquivo mudou. O aviso é uma dica, não o dado: leia o recurso, ou chame `frontier`, para saber a verdade. `resources/unsubscribe` interrompe o aviso.
+A fronteira de cada campanha é o recurso MCP `acvc://campaign/<nome>/frontier` (`resources/list`, `resources/read`). Ele usa o repositório achado a partir da pasta do servidor. Um agente que espera outros agentes chama `resources/subscribe` uma vez. O servidor então envia `notifications/resources/updated` até 2 segundos depois de uma mudança nessa fronteira, e não envia nada quando uma escrita deixa a fronteira como estava. O servidor olha a pasta do armazenamento duas vezes por segundo e só lê a fronteira de novo quando um arquivo mudou. O aviso é uma dica, não o dado: leia o recurso, ou chame `frontier`, para saber a verdade. `resources/unsubscribe` interrompe o aviso. O contrato operacional canônico também está exposto como os recursos MCP `acvc://contract` e `acvc://contract/<part>` (`resources/list`, `resources/templates/list`, `resources/read`).
 
 #### Configurar um runner
 

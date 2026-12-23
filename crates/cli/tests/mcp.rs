@@ -97,6 +97,7 @@ fn mcp_lists_every_verb_and_keeps_the_cli_error() {
     let instructions = hello["result"]["instructions"].as_str().unwrap();
     assert!(instructions.contains("context"), "{instructions}");
     assert!(instructions.contains("research_loop"), "{instructions}");
+    assert!(instructions.contains("acvc://contract"), "{instructions}");
     let ping = client.request(11, "ping", json!({}));
     assert_eq!(ping["result"], json!({}), "{ping}");
 
