@@ -260,3 +260,15 @@ fn an_idle_subscription_stays_silent() {
     let (uris, _) = server.notices_within(Duration::from_secs(3));
     assert!(uris.is_empty(), "{uris:?}");
 }
+
+#[test]
+fn resources_list_is_empty_without_a_repository() {
+    // Keep outside the repo tree so find_repo does not discover the repo's own .acvc/.
+    let empty = std::env::temp_dir().join(format!("acvc-no-repo-resources-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&empty);
+    fs::create_dir_all(&empty).unwrap();
+    let mut server = Server::start(&empty);
+    let listed = server.request("resources/list", json!({}));
+    assert_eq!(listed["result"], json!({ "resources": [] }), "{listed}");
+    let _ = fs::remove_dir_all(&empty);
+}

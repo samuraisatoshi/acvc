@@ -25,8 +25,8 @@ pub struct Done {
 fn target(runner: Runner) -> (&'static str, &'static [&'static str]) {
     match runner {
         Runner::ClaudeCode => (".mcp.json", &["mcpServers", "acvc"]),
-        Runner::Antigravity => (".agents/mcp_config.json", &["mcpServers", "acvc"]),
-        Runner::Opencode => ("opencode.json", &["mcp", "servers", "acvc"]),
+        Runner::Antigravity => (".agents/plugins/acvc/mcp_config.json", &["mcpServers", "acvc"]),
+        Runner::Opencode => ("opencode.json", &["mcp", "acvc"]),
     }
 }
 
@@ -80,6 +80,12 @@ pub fn run(runner: Runner, dir: &Path, command: &str, dry_run: bool) -> Result<D
             serde_json::to_string_pretty(&plan.content).unwrap_or_default()
         );
         write(&plan.path, &plan.content)?;
+        if runner == Runner::Antigravity {
+            let manifest = dir.join(".agents/plugins/acvc/plugin.json");
+            if !manifest.exists() {
+                write(&manifest, &json!({"name": "acvc"}))?;
+            }
+        }
     }
     Ok(Done {
         plan,
@@ -92,7 +98,7 @@ pub fn run(runner: Runner, dir: &Path, command: &str, dry_run: bool) -> Result<D
 fn merged(runner: Runner, path: &Path, at: &[&str], entry: &Value) -> Result<Value> {
     let mut root = read(path)?;
     if runner == Runner::Opencode {
-        refuse_v1_shape(path, &root)?;
+        refuse_nested_servers_shape(path, &root)?;
         if root.as_object().is_some_and(Map::is_empty) {
             root["$schema"] = json!("https://opencode.ai/config.json");
         }
@@ -148,21 +154,20 @@ fn shape(path: &Path, key: &str) -> acvc_domain::Error {
     .ctx("key", key)
 }
 
-/// OpenCode 2 keeps servers under `mcp.servers`; the older shape has them directly under `mcp`.
-fn refuse_v1_shape(path: &Path, root: &Value) -> Result<()> {
-    let old = root["mcp"].as_object().is_some_and(|mcp| {
-        mcp.iter()
-            .any(|(name, value)| name != "servers" && value.get("type").is_some())
-    });
-    if old {
+/// OpenCode keeps MCP servers directly under `mcp.<name>`, not under `mcp.servers`.
+fn refuse_nested_servers_shape(path: &Path, root: &Value) -> Result<()> {
+    let nested = root["mcp"]["servers"]
+        .as_object()
+        .is_some_and(|servers| servers.get("type").is_none());
+    if nested {
         return Err(coded(
             &CONFLICT,
-            "the config uses the OpenCode 1 shape for `mcp`; nothing was written",
+            "the config nests servers under mcp.servers; OpenCode expects entries directly under mcp.<name>; nothing was written",
         )
         .ctx("path", path.display().to_string())
         .ctx(
             "fix",
-            "move the servers under mcp.servers, then run setup again",
+            "move the server entries directly under mcp, then run setup again",
         ));
     }
     Ok(())

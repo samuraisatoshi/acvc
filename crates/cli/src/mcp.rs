@@ -12,6 +12,7 @@ use crate::{mcp_prompts, mcp_resources, mcp_tools};
 
 const PARSE_ERROR: i64 = -32700;
 const MAX_FRAME: usize = 8 * 1024 * 1024;
+const INSTRUCTIONS: &str = "ACVC records code hypotheses, trials, and the Pareto frontier outside Git. Start each session with context (default view=summary, token-budgeted) or prompts/get research_loop. After editing files, call record then score with a stable idempotency key; write responses include changed and next. Subscribe to acvc://campaign/<name>/frontier instead of polling.";
 
 /// A frame the server read: a JSON value, or a frame it must answer with an error.
 enum Frame {
@@ -61,8 +62,10 @@ fn handle(message: Value, watch: &Watch) -> Option<Value> {
                 .and_then(Value::as_str)
                 .unwrap_or("2024-11-05"),
             "capabilities": {"tools": {}, "prompts": {}, "resources": {"subscribe": true}},
-            "serverInfo": {"name": "acvc", "version": env!("CARGO_PKG_VERSION")}
+            "serverInfo": {"name": "acvc", "version": env!("CARGO_PKG_VERSION")},
+            "instructions": INSTRUCTIONS
         })),
+        Some("ping") => Ok(json!({})),
         Some("tools/list") => Ok(mcp_tools::list_tools()),
         Some("tools/call") => call(&message),
         Some("prompts/list") => Ok(mcp_prompts::list()),
