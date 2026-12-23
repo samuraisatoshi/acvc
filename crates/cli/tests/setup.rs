@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 const RUNNERS: [(&str, &str); 3] = [
     ("claude-code", ".mcp.json"),
-    ("antigravity", ".agents/mcp_config.json"),
+    ("antigravity", ".agents/plugins/acvc/mcp_config.json"),
     ("opencode", "opencode.json"),
 ];
 
@@ -56,7 +56,7 @@ fn read(path: &Path) -> Value {
 /// What each runner would start, read from the file it reads.
 fn launched(runner: &str, file: &Value) -> Vec<String> {
     let entry = match runner {
-        "opencode" => &file["mcp"]["servers"]["acvc"],
+        "opencode" => &file["mcp"]["acvc"],
         _ => &file["mcpServers"]["acvc"],
     };
     let words = |value: &Value| -> Vec<String> {
@@ -134,15 +134,19 @@ fn the_runner_shapes_are_the_ones_each_runner_documents() {
 
     let agy = project("shape-agy");
     stdout(&setup(&agy, "antigravity", &[]));
-    let entry = &read(&agy.join(".agents/mcp_config.json"))["mcpServers"]["acvc"];
+    let entry = &read(&agy.join(".agents/plugins/acvc/mcp_config.json"))["mcpServers"]["acvc"];
     assert_eq!(entry["args"], json!(["mcp"]));
     assert!(entry["type"].is_null());
+    assert_eq!(
+        read(&agy.join(".agents/plugins/acvc/plugin.json")),
+        json!({"name": "acvc"})
+    );
 
     let opencode = project("shape-opencode");
     stdout(&setup(&opencode, "opencode", &[]));
     let file = read(&opencode.join("opencode.json"));
     assert_eq!(file["$schema"], "https://opencode.ai/config.json");
-    let entry = &file["mcp"]["servers"]["acvc"];
+    let entry = &file["mcp"]["acvc"];
     assert_eq!(entry["type"], "local");
     assert_eq!(entry["command"][1], "mcp");
 }
@@ -165,17 +169,22 @@ fn other_entries_and_keys_survive_and_a_second_run_changes_nothing() {
     assert_eq!(fs::read_to_string(dir.join(".mcp.json")).unwrap(), first);
 
     let dir = project("preserve-opencode");
-    let before =
-        json!({"model": "x", "mcp": {"servers": {"keep": {"type": "local", "command": ["k"]}}}});
+    let before = json!({"model": "x", "mcp": {"keep": {"type": "local", "command": ["k"]}}});
     fs::write(dir.join("opencode.json"), before.to_string()).unwrap();
     stdout(&setup(&dir, "opencode", &[]));
     let file = read(&dir.join("opencode.json"));
-    assert_eq!(
-        file["mcp"]["servers"]["keep"],
-        before["mcp"]["servers"]["keep"]
-    );
+    assert_eq!(file["mcp"]["keep"], before["mcp"]["keep"]);
+    assert!(file["mcp"]["acvc"].is_object());
     assert_eq!(file["model"], "x");
     assert!(file["$schema"].is_null());
+
+    let agy = project("preserve-agy-plugin");
+    let manifest_dir = agy.join(".agents/plugins/acvc");
+    fs::create_dir_all(&manifest_dir).unwrap();
+    let custom = json!({"name": "acvc", "author": "team"});
+    fs::write(manifest_dir.join("plugin.json"), custom.to_string()).unwrap();
+    stdout(&setup(&agy, "antigravity", &[]));
+    assert_eq!(read(&manifest_dir.join("plugin.json")), custom);
 }
 
 #[test]
@@ -206,7 +215,7 @@ fn a_file_that_cannot_be_merged_is_left_alone_with_a_coded_error() {
         (
             "opencode",
             "opencode.json",
-            "{\"mcp\": {\"old\": {\"type\": \"local\", \"command\": [\"x\"]}}}",
+            "{\"mcp\": {\"servers\": {\"old\": {\"type\": \"local\", \"command\": [\"x\"]}}}}",
             "conflict",
         ),
     ];

@@ -4,7 +4,9 @@ use std::fs;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime};
 
-use acvc_domain::{INVALID_ARGUMENTS, Result, UNKNOWN_RESOURCE, coded, validate_campaign_name};
+use acvc_domain::{
+    ErrorCode, INVALID_ARGUMENTS, Result, UNKNOWN_RESOURCE, coded, validate_campaign_name,
+};
 use serde_json::{Value, json};
 
 use crate::mcp_tools;
@@ -53,6 +55,12 @@ pub fn uri_param(message: &Value) -> Result<&str> {
 
 /// The campaigns of the repository found from the server's folder, one resource each.
 pub fn list() -> Result<Value> {
+    if let Err(err) = acvc_store::find_repo(std::path::Path::new(".")) {
+        if err.code() == ErrorCode::RepoNotFound {
+            return Ok(json!({ "resources": [] }));
+        }
+        return Err(err);
+    }
     let listed = outcome("campaign_list", &json!({}), "acvc://campaign")?;
     let names = listed.pointer("/campaigns").and_then(Value::as_array);
     let resources: Vec<Value> = names

@@ -94,6 +94,11 @@ fn mcp_lists_every_verb_and_keeps_the_cli_error() {
         json!({"protocolVersion": "2024-11-05", "capabilities": {}}),
     );
     assert_eq!(hello["result"]["serverInfo"]["name"], "acvc");
+    let instructions = hello["result"]["instructions"].as_str().unwrap();
+    assert!(instructions.contains("context"), "{instructions}");
+    assert!(instructions.contains("research_loop"), "{instructions}");
+    let ping = client.request(11, "ping", json!({}));
+    assert_eq!(ping["result"], json!({}), "{ping}");
 
     let listed = client.request(2, "tools/list", json!({}));
     let mut names: Vec<String> = listed["result"]["tools"]

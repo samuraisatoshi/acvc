@@ -104,7 +104,7 @@ A fronteira de cada campanha é o recurso MCP `acvc://campaign/<nome>/frontier` 
 
 #### Configurar um runner
 
-`acvc setup claude-code`, `acvc setup opencode` e `acvc setup antigravity` escrevem a entrada no projeto (`.mcp.json`, `opencode.json`, `.agents/mcp_config.json`). Primeiro sobem o comando (`--command`, padrão `acvc` no `PATH`) e pedem as ferramentas e o prompt `research_loop`; só gravam se o servidor responder. As outras entradas e chaves ficam. Um arquivo que não é JSON puro (comentários, vírgula final) ou que usa o formato do OpenCode 1 é recusado e não é tocado. `--dry-run` mostra o arquivo e não grava nada. As chaves saem em ordem alfabética. Uma pessoa executa o `setup`; ele não é uma ferramenta MCP. Uma página, uma TUI ou um editor que quer os dados chama esse executável. Não reimplementa o grafo.
+`acvc setup claude-code`, `acvc setup opencode` e `acvc setup antigravity` escrevem a entrada no projeto (`.mcp.json`, `opencode.json`, `.agents/plugins/acvc/mcp_config.json` com `plugin.json`). Primeiro sobem o comando (`--command`, padrão `acvc` no `PATH`) e pedem as ferramentas e o prompt `research_loop`; só gravam se o servidor responder. As outras entradas e chaves ficam. Um arquivo que não é JSON puro (comentários, vírgula final) ou que aninha servidores do OpenCode em `mcp.servers` é recusado e não é tocado. `--dry-run` mostra o arquivo e não grava nada. As chaves saem em ordem alfabética. Uma pessoa executa o `setup`; ele não é uma ferramenta MCP. Uma página, uma TUI ou um editor que quer os dados chama esse executável. Não reimplementa o grafo.
 
 ## Uma campanha
 
