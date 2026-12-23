@@ -173,10 +173,12 @@ fn the_server_lists_and_reads_the_frontier_of_each_campaign() {
 
     let listed = server.request("resources/list", json!({}));
     let resources = listed["result"]["resources"].as_array().unwrap();
-    assert_eq!(resources.len(), 1, "{listed}");
-    assert_eq!(resources[0]["uri"], URI);
-    assert_eq!(resources[0]["mimeType"], "application/json");
-    assert!(resources[0]["description"].as_str().unwrap().len() > 40);
+    assert_eq!(resources.len(), 2, "{listed}");
+    assert_eq!(resources[0]["uri"], "acvc://contract");
+    assert_eq!(resources[0]["mimeType"], "text/markdown");
+    assert_eq!(resources[1]["uri"], URI);
+    assert_eq!(resources[1]["mimeType"], "application/json");
+    assert!(resources[1]["description"].as_str().unwrap().len() > 40);
 
     let read = server.request("resources/read", json!({"uri": URI}));
     let content = &read["result"]["contents"][0];
@@ -262,13 +264,60 @@ fn an_idle_subscription_stays_silent() {
 }
 
 #[test]
-fn resources_list_is_empty_without_a_repository() {
+fn resources_list_still_offers_the_contract_without_a_repository() {
     // Keep outside the repo tree so find_repo does not discover the repo's own .acvc/.
     let empty = std::env::temp_dir().join(format!("acvc-no-repo-resources-{}", std::process::id()));
     let _ = fs::remove_dir_all(&empty);
     fs::create_dir_all(&empty).unwrap();
     let mut server = Server::start(&empty);
     let listed = server.request("resources/list", json!({}));
-    assert_eq!(listed["result"], json!({ "resources": [] }), "{listed}");
+    let resources = listed["result"]["resources"].as_array().unwrap();
+    assert_eq!(resources.len(), 1, "{listed}");
+    assert_eq!(resources[0]["uri"], "acvc://contract");
+    let _ = fs::remove_dir_all(&empty);
+}
+
+#[test]
+fn contract_resource_and_templates_serve_full_and_single_sections() {
+    let empty = std::env::temp_dir().join(format!("acvc-contract-resources-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&empty);
+    fs::create_dir_all(&empty).unwrap();
+    let mut server = Server::start(&empty);
+
+    let templates = server.request("resources/templates/list", json!({}));
+    let items = templates["result"]["resourceTemplates"].as_array().unwrap();
+    assert!(
+        items
+            .iter()
+            .any(|t| t["uriTemplate"] == "acvc://contract/{part}" && t["mimeType"] == "text/markdown"),
+        "{templates}"
+    );
+    assert!(
+        items.iter().any(|t| t["uriTemplate"] == "acvc://campaign/{campaign}/frontier"
+            && t["mimeType"] == "application/json"),
+        "{templates}"
+    );
+
+    let full = server.request("resources/read", json!({"uri": "acvc://contract"}));
+    let full_content = &full["result"]["contents"][0];
+    assert_eq!(full_content["mimeType"], "text/markdown");
+    let full_text = full_content["text"].as_str().unwrap();
+    assert!(!full_text.is_empty());
+
+    let part = server.request("resources/read", json!({"uri": "acvc://contract/como-usar"}));
+    let part_content = &part["result"]["contents"][0];
+    assert_eq!(part_content["mimeType"], "text/markdown");
+    let part_text = part_content["text"].as_str().unwrap();
+    assert!(!part_text.is_empty() && part_text.len() < full_text.len());
+
+    let sub = server.request("resources/subscribe", json!({"uri": "acvc://contract"}));
+    assert_eq!(sub["result"], json!({}), "{sub}");
+
+    for method in ["resources/read", "resources/subscribe"] {
+        let bad = server.request(method, json!({"uri": "acvc://contract/nope"}));
+        assert_eq!(bad["error"]["code"], -32002, "{method}: {bad}");
+        assert_eq!(bad["error"]["data"]["code"], "unknown_resource");
+        assert!(bad["error"]["data"]["context"]["valid"].is_string(), "{bad}");
+    }
     let _ = fs::remove_dir_all(&empty);
 }

@@ -13,6 +13,8 @@ use crate::mcp_tools;
 
 const PREFIX: &str = "acvc://campaign/";
 const SUFFIX: &str = "/frontier";
+const CONTRACT_URI: &str = "acvc://contract";
+const CONTRACT_PREFIX: &str = "acvc://contract/";
 const TICK: Duration = Duration::from_millis(500);
 
 /// What the server tells the client: one JSON-RPC message.
@@ -53,33 +55,80 @@ pub fn uri_param(message: &Value) -> Result<&str> {
         .ok_or_else(|| coded(&INVALID_ARGUMENTS, "resource uri is missing").ctx("field", "uri"))
 }
 
-/// The campaigns of the repository found from the server's folder, one resource each.
+pub fn templates() -> Value {
+    json!({
+        "resourceTemplates": [
+            {
+                "uriTemplate": "acvc://contract/{part}",
+                "name": "ACVC contract section",
+                "description": "One section of the canonical ACVC contract: indice, objetivo, recursos, como-usar, boas-praticas, exemplos, mau-uso, or trade-offs.",
+                "mimeType": "text/markdown",
+            },
+            {
+                "uriTemplate": "acvc://campaign/{campaign}/frontier",
+                "name": "campaign frontier",
+                "description": "The hypotheses no measured hypothesis beats in one campaign, with their numbers.",
+                "mimeType": "application/json",
+            },
+        ]
+    })
+}
+
+/// The contract resource, plus one resource per campaign of the repository in this folder.
 pub fn list() -> Result<Value> {
+    let mut resources = vec![json!({
+        "uri": CONTRACT_URI,
+        "name": "ACVC operational contract",
+        "description": "Canonical ACVC contract for agents in this computer's language. Read acvc://contract/<part> (indice, objetivo, recursos, como-usar, boas-praticas, exemplos, mau-uso, trade-offs) for a single section.",
+        "mimeType": "text/markdown",
+    })];
     if let Err(err) = acvc_store::find_repo(std::path::Path::new(".")) {
         if err.code() == ErrorCode::RepoNotFound {
-            return Ok(json!({ "resources": [] }));
+            return Ok(json!({ "resources": resources }));
         }
         return Err(err);
     }
     let listed = outcome("campaign_list", &json!({}), "acvc://campaign")?;
     let names = listed.pointer("/campaigns").and_then(Value::as_array);
-    let resources: Vec<Value> = names
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(|name| {
-            json!({
-                "uri": uri_of(name),
-                "name": format!("frontier of {name}"),
-                "description": "The hypotheses no measured hypothesis beats, with their numbers. Subscribe to be told when it changes; read it again to get the truth.",
-                "mimeType": "application/json",
-            })
-        })
-        .collect();
+    resources.extend(
+        names
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(|name| {
+                json!({
+                    "uri": uri_of(name),
+                    "name": format!("frontier of {name}"),
+                    "description": "The hypotheses no measured hypothesis beats, with their numbers. Subscribe to be told when it changes; read it again to get the truth.",
+                    "mimeType": "application/json",
+                })
+            }),
+    );
     Ok(json!({ "resources": resources }))
 }
 
+fn contract_text(uri: &str) -> Result<Option<String>> {
+    if uri == CONTRACT_URI {
+        let (_, text) = crate::assistant::document(None)?;
+        return Ok(Some(text));
+    }
+    if let Some(part) = uri.strip_prefix(CONTRACT_PREFIX) {
+        if crate::assistant::NAMES.contains(&part) {
+            return Ok(Some(crate::assistant::part_text(part).to_string()));
+        }
+        return Err(coded(&UNKNOWN_RESOURCE, "unknown contract section")
+            .ctx("uri", uri)
+            .ctx("valid", crate::assistant::NAMES.join(" ")));
+    }
+    Ok(None)
+}
+
 pub fn read(uri: &str) -> Result<Value> {
+    if let Some(text) = contract_text(uri)? {
+        return Ok(json!({
+            "contents": [{"uri": uri, "mimeType": "text/markdown", "text": text}]
+        }));
+    }
     let frontier = frontier_of(uri)?;
     Ok(json!({
         "contents": [{"uri": uri, "mimeType": "application/json", "text": frontier.to_string()}]
@@ -87,6 +136,9 @@ pub fn read(uri: &str) -> Result<Value> {
 }
 
 pub fn subscribe(watch: &Watch, uri: &str) -> Result<Value> {
+    if contract_text(uri)?.is_some() {
+        return Ok(json!({}));
+    }
     let frontier = frontier_of(uri)?;
     watch.seen().insert(uri.to_string(), frontier);
     Ok(json!({}))

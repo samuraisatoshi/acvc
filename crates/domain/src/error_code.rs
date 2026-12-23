@@ -98,7 +98,7 @@ impl ErrorCode {
     pub const fn hint(self) -> &'static str {
         match self {
             ErrorCode::UnknownMethod => {
-                "Use initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read, resources/subscribe or resources/unsubscribe."
+                "Use initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/templates/list, resources/read, resources/subscribe or resources/unsubscribe."
             }
             ErrorCode::UnknownTool => "Call tools/list for the available tool names.",
             ErrorCode::UnknownPrompt => "Call prompts/list for the available prompt names.",
