@@ -16,13 +16,13 @@ O JSON do seed traz a variante, a árvore, quantos arquivos entraram e quais pes
 
 ```text
 acvc record --repo . --workspace ./hipotese --parent PREFIXO --premise "o índice é uma árvore" --assumption "as chaves estão ordenadas" --intent "busca mais curta" --agent researcher --edge mutate
-acvc score --repo . --variant PREFIXO --metric tests_passed=16 --metric latency_ms=4
+acvc score --repo . --key first-run --variant PREFIXO --metric tests_passed=16 --metric latency_ms=4
 ```
 
 ## Ver o que ainda compete
 
 ```text
-acvc context --repo . --campaign busca
+acvc context --repo . --campaign busca --view summary
 acvc frontier --repo . --campaign busca
 acvc why --repo . PREFIXO
 acvc recall --repo . --campaign busca --query "árvore"
@@ -34,12 +34,12 @@ Um `why` de hipótese superada, sem `reject`, nomeia quem ganhou, a métrica e d
 ## Duas medições da mesma hipótese
 
 ```text
-acvc score --repo . --variant PREFIXO --metric tests_passed=10 --metric latency_ms=10
-acvc score --repo . --variant PREFIXO --metric tests_passed=1 --metric latency_ms=1
-acvc score --repo . --variant PREFIXO --metric tests_passed=0 --metric latency_ms=20
+acvc score --repo . --key try-1 --variant PREFIXO --metric tests_passed=10 --metric latency_ms=10
+acvc score --repo . --key try-2 --variant PREFIXO --metric tests_passed=1 --metric latency_ms=1
+acvc score --repo . --key try-3 --variant PREFIXO --metric tests_passed=0 --metric latency_ms=20
 ```
 
-As duas primeiras são incomparáveis e ficam na fronteira. A terceira é pior nas duas métricas, sai da fronteira e continua no `why`.
+As duas primeiras são incomparáveis e ficam na fronteira. A terceira é pior nas duas métricas, sai da fronteira e continua no `why`. Cada medição tem a sua chave. Repetir uma chamada com a mesma chave e os mesmos números não grava nada de novo.
 
 ## Encerrar de propósito
 

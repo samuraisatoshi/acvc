@@ -16,13 +16,13 @@ El JSON del seed trae la variante, el árbol, cuántos archivos entraron y cuál
 
 ```text
 acvc record --repo . --workspace ./hipotesis --parent PREFIJO --premise "el índice es un árbol" --assumption "las claves están ordenadas" --intent "búsqueda más corta" --agent researcher --edge mutate
-acvc score --repo . --variant PREFIJO --metric tests_passed=16 --metric latency_ms=4
+acvc score --repo . --key first-run --variant PREFIJO --metric tests_passed=16 --metric latency_ms=4
 ```
 
 ## Ver lo que todavía compite
 
 ```text
-acvc context --repo . --campaign busca
+acvc context --repo . --campaign busca --view summary
 acvc frontier --repo . --campaign busca
 acvc why --repo . PREFIJO
 acvc recall --repo . --campaign busca --query "árbol"
@@ -34,12 +34,12 @@ Un `why` de una hipótesis superada, sin `reject`, nombra quién ganó, la métr
 ## Dos mediciones de la misma hipótesis
 
 ```text
-acvc score --repo . --variant PREFIJO --metric tests_passed=10 --metric latency_ms=10
-acvc score --repo . --variant PREFIJO --metric tests_passed=1 --metric latency_ms=1
-acvc score --repo . --variant PREFIJO --metric tests_passed=0 --metric latency_ms=20
+acvc score --repo . --key try-1 --variant PREFIJO --metric tests_passed=10 --metric latency_ms=10
+acvc score --repo . --key try-2 --variant PREFIJO --metric tests_passed=1 --metric latency_ms=1
+acvc score --repo . --key try-3 --variant PREFIJO --metric tests_passed=0 --metric latency_ms=20
 ```
 
-Las dos primeras son incomparables y se quedan en la frontera. La tercera es peor en las dos métricas, sale de la frontera y continúa en el `why`.
+Las dos primeras son incomparables y se quedan en la frontera. La tercera es peor en las dos métricas, sale de la frontera y continúa en el `why`. Cada medición tiene su clave. Repetir una llamada con la misma clave y los mismos números no registra nada nuevo.
 
 ## Cerrar a propósito
 

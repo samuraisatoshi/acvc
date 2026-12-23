@@ -1,6 +1,9 @@
 use std::collections::BTreeSet;
 
-use crate::{EntryKind, Error, Hash, Result, TREE_MODE, TreeEntry, canonical_tree, valid_relative};
+use crate::{
+    EntryKind, Hash, INVALID_INPUT, Result, TREE_MODE, TreeEntry, canonical_tree, coded,
+    valid_relative,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlannedFile {
@@ -18,7 +21,9 @@ pub fn rebuild_merkle(
 ) -> Result<Hash> {
     for file in files {
         if !valid_relative(&file.path) {
-            return Err(Error::new("invalid relative path").ctx("path", file.path.clone()));
+            return Err(
+                coded(&INVALID_INPUT, "invalid relative path").ctx("path", file.path.clone())
+            );
         }
     }
     rebuild("", prev_root, files, dirty, load, put)
@@ -224,7 +229,7 @@ mod tests {
                     .borrow()
                     .get(hash)
                     .cloned()
-                    .ok_or_else(|| Error::new("missing tree"))
+                    .ok_or_else(|| crate::coded(&crate::NOT_FOUND, "missing tree"))
             },
             &mut |entries| {
                 puts.push(entries.iter().map(|entry| entry.name.clone()).collect());

@@ -26,6 +26,9 @@ export interface Recorded {
 export interface Scored {
   trial: string;
   variant: string;
+  duplicate: boolean;
+  created_at: number;
+  metrics: Record<string, number>;
 }
 
 export interface FrontierVariant {
@@ -55,6 +58,16 @@ export interface Why {
   beaten_by?: { claim: string; gaps: { name: string; direction: string; winner: number; loser: number }[] }[];
   parent_claims?: string[];
   child_claims?: string[];
+  promotions?: {
+    at: number;
+    dest: string;
+    kind: string;
+    phase: string;
+    status: string;
+    forced: boolean;
+    reason: string | null;
+    commit: string | null;
+  }[];
 }
 
 export interface Compare {

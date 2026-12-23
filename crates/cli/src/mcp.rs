@@ -1,47 +1,111 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::sync::{Arc, Mutex};
 
-use acvc_domain::{Error, Result};
+use acvc_domain::{
+    Error, ErrorCode, INTERNAL, INVALID_ARGUMENTS, INVALID_REQUEST, IO_FAILURE, Result,
+    UNKNOWN_METHOD, coded,
+};
 use serde_json::{Value, json};
 
-use crate::mcp_tools;
+use crate::mcp_resources::Watch;
+use crate::{mcp_prompts, mcp_resources, mcp_tools};
+
+const PARSE_ERROR: i64 = -32700;
+const MAX_FRAME: usize = 8 * 1024 * 1024;
+const INSTRUCTIONS: &str = "ACVC records code hypotheses, trials, and the Pareto frontier outside Git. Start with context (default view=summary, token-budgeted), prompts/get research_loop, or read acvc://contract (or acvc://contract/<part>). After editing files, call record then score with a stable idempotency key; write responses include changed and next. Subscribe to acvc://campaign/<name>/frontier instead of polling.";
+
+/// A frame the server read: a JSON value, or a frame it must answer with an error.
+enum Frame {
+    Message(Value),
+    Bad(i64, Error),
+}
 
 pub fn serve() -> Result<()> {
     let stdin = std::io::stdin();
     let mut reader = BufReader::new(stdin.lock());
-    let mut stdout = std::io::stdout().lock();
-    loop {
-        let Some(message) = read_message(&mut reader)? else {
-            return Ok(());
+    let stdout = Arc::new(Mutex::new(std::io::stdout()));
+    let subscriptions = Arc::new(Watch::default());
+    let notify_out = Arc::clone(&stdout);
+    mcp_resources::watch(
+        Arc::clone(&subscriptions),
+        Arc::new(move |message| {
+            let mut out = notify_out.lock().unwrap_or_else(|p| p.into_inner());
+            if let Err(err) = write_message(&mut *out, message) {
+                eprintln!("acvc mcp: notification not sent: {err}");
+            }
+        }),
+    );
+    while let Some(frame) = read_message(&mut reader)? {
+        let response = match frame {
+            Frame::Message(message) => handle(message, &subscriptions),
+            Frame::Bad(code, err) => Some(failure(Value::Null, code, &err)),
         };
-        if let Some(response) = handle(message) {
-            write_message(&mut stdout, &response)?;
+        if let Some(response) = response {
+            let mut out = stdout.lock().unwrap_or_else(|p| p.into_inner());
+            write_message(&mut *out, &response)?;
         }
     }
+    Ok(())
 }
 
-fn handle(message: Value) -> Option<Value> {
-    let id = message.get("id").filter(|id| !id.is_null()).cloned()?;
-    let method = message.get("method").and_then(Value::as_str).unwrap_or("");
-    let result = match method {
-        "initialize" => Ok(json!({
+fn handle(message: Value, watch: &Watch) -> Option<Value> {
+    let Some(object) = message.as_object() else {
+        let err = coded(&INVALID_REQUEST, "request must be a JSON object");
+        return Some(failure(Value::Null, rpc_code(&err), &err));
+    };
+    let id = object.get("id").filter(|id| !id.is_null()).cloned()?;
+    let result = match object.get("method").and_then(Value::as_str) {
+        None => Err(coded(&INVALID_REQUEST, "method is missing")),
+        Some("initialize") => Ok(json!({
             "protocolVersion": message
                 .pointer("/params/protocolVersion")
                 .and_then(Value::as_str)
                 .unwrap_or("2024-11-05"),
-            "capabilities": {"tools": {}},
-            "serverInfo": {"name": "acvc", "version": env!("CARGO_PKG_VERSION")}
+            "capabilities": {"tools": {}, "prompts": {}, "resources": {"subscribe": true}},
+            "serverInfo": {"name": "acvc", "version": env!("CARGO_PKG_VERSION")},
+            "instructions": INSTRUCTIONS
         })),
-        "tools/list" => Ok(mcp_tools::list_tools()),
-        "tools/call" => call(&message),
-        _ => Err(Error::new("method not found").ctx("method", method)),
+        Some("ping") => Ok(json!({})),
+        Some("tools/list") => Ok(mcp_tools::list_tools()),
+        Some("tools/call") => call(&message),
+        Some("prompts/list") => Ok(mcp_prompts::list()),
+        Some("prompts/get") => prompt(&message),
+        Some("resources/list") => mcp_resources::list(),
+        Some("resources/templates/list") => Ok(mcp_resources::templates()),
+        Some("resources/read") => mcp_resources::uri_param(&message).and_then(mcp_resources::read),
+        Some("resources/subscribe") => {
+            mcp_resources::uri_param(&message).and_then(|uri| mcp_resources::subscribe(watch, uri))
+        }
+        Some("resources/unsubscribe") => {
+            mcp_resources::uri_param(&message).map(|uri| mcp_resources::unsubscribe(watch, uri))
+        }
+        Some(method) => Err(coded(&UNKNOWN_METHOD, "method not found").ctx("method", method)),
     };
     Some(match result {
         Ok(result) => json!({"jsonrpc": "2.0", "id": id, "result": result}),
-        Err(err) => json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "error": {"code": -32601, "message": err.to_string()}
-        }),
+        Err(err) => failure(id, rpc_code(&err), &err),
+    })
+}
+
+fn rpc_code(err: &Error) -> i64 {
+    match err.code() {
+        ErrorCode::InvalidRequest => -32600,
+        ErrorCode::UnknownMethod => -32601,
+        ErrorCode::UnknownTool | ErrorCode::UnknownPrompt | ErrorCode::InvalidArguments => -32602,
+        ErrorCode::UnknownResource => -32002,
+        _ => -32603,
+    }
+}
+
+fn failure(id: Value, code: i64, err: &Error) -> Value {
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "error": {
+            "code": code,
+            "message": err.to_string(),
+            "data": crate::error_body::body(err)
+        }
     })
 }
 
@@ -49,31 +113,44 @@ fn call(message: &Value) -> Result<Value> {
     let name = message
         .pointer("/params/name")
         .and_then(Value::as_str)
-        .ok_or_else(|| Error::new("tool name is missing"))?;
+        .ok_or_else(|| coded(&INVALID_ARGUMENTS, "tool name is missing"))?;
     let arguments = message
         .pointer("/params/arguments")
         .cloned()
         .unwrap_or(Value::Object(serde_json::Map::new()));
-    let (failed, text) = mcp_tools::call(name, &arguments)?;
-    Ok(json!({
-        "content": [{"type": "text", "text": text}],
-        "isError": failed
-    }))
+    let outcome = mcp_tools::call(name, &arguments)?;
+    let mut result = json!({
+        "content": [{"type": "text", "text": outcome.text}],
+        "isError": outcome.failed
+    });
+    if let (false, Some(structured)) = (outcome.failed, outcome.structured) {
+        result["structuredContent"] = structured;
+    }
+    Ok(result)
 }
 
-fn read_message(reader: &mut impl BufRead) -> Result<Option<Value>> {
+fn prompt(message: &Value) -> Result<Value> {
+    let name = message
+        .pointer("/params/name")
+        .and_then(Value::as_str)
+        .ok_or_else(|| coded(&INVALID_ARGUMENTS, "prompt name is missing"))?;
+    let arguments = message.pointer("/params/arguments").unwrap_or(&Value::Null);
+    mcp_prompts::get(name, arguments)
+}
+
+fn read_message(reader: &mut impl BufRead) -> Result<Option<Frame>> {
     let mut length = None;
     loop {
         let mut line = String::new();
         let read = reader
             .read_line(&mut line)
-            .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp read"))?;
+            .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "mcp read"))?;
         if read == 0 {
             return Ok(None);
         }
         if line == "\n" || line == "\r\n" {
             if let Some(length) = length.take() {
-                return read_body(reader, length);
+                return read_body(reader, length).map(Some);
             }
             continue;
         }
@@ -82,35 +159,50 @@ fn read_message(reader: &mut impl BufRead) -> Result<Option<Value>> {
             length = rest.trim().parse::<usize>().ok();
             continue;
         }
-        if trimmed.starts_with('{') {
-            return serde_json::from_str(trimmed)
-                .map(Some)
-                .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp json"));
+        if !trimmed.is_empty() && !is_header(trimmed) {
+            return Ok(Some(parse(trimmed.as_bytes())));
         }
     }
 }
 
-fn read_body(reader: &mut impl BufRead, length: usize) -> Result<Option<Value>> {
-    if length > 8 * 1024 * 1024 {
-        return Err(Error::new("mcp frame exceeds 8MB").ctx("len", length));
+fn is_header(line: &str) -> bool {
+    line.split_once(':').is_some_and(|(name, _)| {
+        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    })
+}
+
+fn read_body(reader: &mut impl BufRead, length: usize) -> Result<Frame> {
+    if length > MAX_FRAME {
+        std::io::copy(&mut reader.take(length as u64), &mut std::io::sink())
+            .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "mcp skip"))?;
+        let err = coded(&INVALID_REQUEST, "mcp frame exceeds 8MB").ctx("len", length);
+        return Ok(Frame::Bad(rpc_code(&err), err));
     }
     let mut body = vec![0u8; length];
     reader
         .read_exact(&mut body)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp body"))?;
-    serde_json::from_slice(&body)
-        .map(Some)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp json"))
+        .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "mcp body"))?;
+    Ok(parse(&body))
+}
+
+fn parse(bytes: &[u8]) -> Frame {
+    match serde_json::from_slice(bytes) {
+        Ok(value) => Frame::Message(value),
+        Err(err) => Frame::Bad(
+            PARSE_ERROR,
+            coded(&INVALID_REQUEST, err.to_string()).ctx("op", "mcp json"),
+        ),
+    }
 }
 
 fn write_message(writer: &mut impl Write, value: &Value) -> Result<()> {
     serde_json::to_vec(value)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp json"))
+        .map_err(|err| coded(&INTERNAL, err.to_string()).ctx("op", "mcp json"))
         .and_then(|mut body| {
             body.push(b'\n');
             writer
                 .write_all(&body)
                 .and_then(|_| writer.flush())
-                .map_err(|err| Error::new(err.to_string()).ctx("op", "mcp write"))
+                .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "mcp write"))
         })
 }

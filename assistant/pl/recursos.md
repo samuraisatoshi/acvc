@@ -1,6 +1,6 @@
 # Zasoby
 
-Osoba, która nigdy nie widziała ACVC, potrzebuje jednego zdania przed tymi nazwami. ACVC trzyma próby, które nie powinny stać się commitami. Każda próba to pomysł, pliki i liczby. Próby, których nikt nie pokonał na każdej liczbie, wciąż konkurują. `promote` kopiuje zatwierdzone pliki do checkoutu Gita, który już istnieje. Nazwy poniżej to te, których używają polecenia i JSON.
+Osoba, która nigdy nie widziała ACVC, potrzebuje jednego zdania przed tymi nazwami. ACVC trzyma próby, które nie powinny stać się commitami. Każda próba to pomysł, pliki i liczby. Próby, których nikt nie pokonał na każdej liczbie, wciąż konkurują. `promote --dest` materializuje zatwierdzone pliki w katalogu; `--git` tworzy też commit w istniejącym drzewie roboczym Gita. Nazwy poniżej to te, których używają polecenia i JSON.
 
 ## Czym jest hipoteza
 
@@ -29,6 +29,8 @@ Tekst, który widzi człowiek, idzie za językiem komputera (`LC_ALL`, potem `LC
 
 Magazyn to `.acvc/` w katalogu `--repo`: dziennik tylko dopisywany, pack i SQLite. Zasiany folder trzyma `.acvc-workspace` i `.acvc-index`.
 
+Trzymaj `.acvc/` na dysku lokalnym. Store w folderze sieciowym albo w Dropbox, OneDrive, iCloud Drive lub podobnym folderze synchronizowanym sprawia, że każde polecenie dodaje element do `warnings` z `code` `shared_folder`; wynik w postaci listy zachowuje kształt, a ostrzeżenie idzie na stderr. Procesy na jednej maszynie biorą blokadę pliku na logu obiektów i czekają ograniczony czas, potem kończą się błędem `store_busy`. Log obiektów z 0.1.2 jest aktualizowany przy pierwszym zapisie, a 0.1.2 potem odrzuca store; nie mieszaj 0.1.2 z nowszymi plikami binarnymi w jednym store.
+
 Skan nie czyta `.gitignore`. Pomija `.git`, `.acvc`, `target`, `node_modules`, `.build` i `DerivedData`. `.acvcignore` w korzeniu zasianego folderu wymienia względne prefiksy; ten plik nie wchodzi do hasha. Symlink podczas skanu jest błędem. Hardlink jest zabroniony.
 
 ## Polecenia
@@ -37,10 +39,10 @@ Skan nie czyta `.gitignore`. Pomija `.git`, `.acvc`, `target`, `node_modules`, `
 
 Odczyt, zanim coś zrobisz:
 
-- `context` — mapa kampanii: problem, przyczyny, agenci, interakcje, tokeny, wiek i rozgałęzienia.
+- `context` — mapa kampanii: problem, przyczyny, agenci, interakcje, tokeny, wiek i rozgałęzienia. `--view summary` to pierwszy odczyt: front, ślepe uliczki, co czeka na pomiar, krótkie ids. `--view tree` to jedna tabela wszystkich hipotez. `--view full` to cała mapa i jest duża. Tabela podaje `cols` raz i jedną tablicę na wiersz; `n` to prawdziwa długość, a `omitted` to ucięte wiersze (`--limit`, `--depth` przy tree, `--ids full` dla ids 64 hex).
 - `guide` — polecenia oraz mapa otwartego repozytorium.
 - `frontier` — co wciąż konkuruje.
-- `why` — jedna hipoteza: przyczyna, pomiar, kto ją pokonał, rodzice i dzieci.
+- `why` — jedna hipoteza: przyczyna, pomiar, kto ją pokonał, rodzice i dzieci. Przyjmuje kilka identyfikatorów i wypisuje promocje każdego.
 - `recall` — szukanie po przesłance. Zwraca status i rodzica. Akcent wchodzi do szukania.
 - `compare` — dwie zmierzone hipotezy: która zostaje i które pliki się zmieniły.
 - `file-diff` — tekst jednej ścieżki między dwiema hipotezami.
@@ -52,19 +54,20 @@ Zapis:
 - `init` — tworzy magazyn.
 - `campaign create NAZWA --metric nazwa:higher|lower` — schemat. Miar może być więcej niż jedna.
 - `seed` — pierwsza hipoteza kampanii. Drugie pochodzenie jest odrzucane. Następną drogą jest `record`.
-- `record` — folder się zmienił. Bez `--parent` rodzicem jest hipoteza workspace, a workspace wskazuje potem nową hipotezę. Domyślna krawędź: `mutate`.
-- `score --metric nazwa=liczba` — dopisuje próbę do tej samej hipotezy. Identyfikator się nie zmienia. Nie kasuje wcześniejszych.
+- `record` — folder się zmienił. Bez `--parent` rodzicem jest hipoteza workspace, a workspace wskazuje potem nową hipotezę. Domyślna krawędź: `mutate`. Każdy zapis (`record`, `score`, `reject`) odpowiada polem `status` i polem `next`: jedynym wywołaniem, które posuwa kampanię naprzód, np. `{"do":"score","variant":ID,"metrics":[...]}` albo `{"do":"record","parent":ID}`. `score` podaje też `entered` (front zawiera teraz tę hipotezę) i `beat` (ids, które wypchnęła z frontu). Idź za `next` zamiast czytać kampanię od nowa; powtórzony `score` nie zgłasza zmian.
+- `score --key KLUCZ --metric nazwa=liczba` — dopisuje próbę do tej samej hipotezy. Identyfikator się nie zmienia. Nie kasuje wcześniejszych. `--key` jest wymagany bez `--from-trace` (od 1 do 128 znaków z `A-Za-z0-9._:-`). Ten sam klucz z tymi samymi liczbami odpowiada `duplicate: true` i niczego nie zapisuje. Ten sam klucz z innymi liczbami kończy się błędem `idempotency_conflict`. `score --from-trace PLIK` (lub `-` dla stdin) czyta plik `tlcrs.trace.v1` zapisany przez `tlc-rs --tlcrs-trace-json=PLIK` i wyprowadza `violations` (0 lub 1), `proof` (0 lub 1), `dead_actions` i `states`; zachowuje te, które kampania deklaruje, i można go łączyć z `--metric` dla reszty. Bez `--key` kluczem jest `tlc:` plus hash werdyktu, więc dwukrotne wczytanie tego samego wyniku daje `duplicate`. Przebieg, który nie rozstrzygnął twierdzenia (`CONFIG_ERROR`, `SYNTAX_OR_SEMA_ERROR`), jest odrzucany z `context.field`. ACVC nigdy nie uruchamia tlc-rs.
 - `reject --reason "..."` — jawny czyn. Motyw zostaje w grafie.
 - `spend --tokens N` — osobna księga. Nie wchodzi do hasha, nie jest miarą i nie blokuje `record`. Zero tokenów jest odrzucane.
 - `materialize` — kopiuje hipotezę do folderu.
-- `promote` — składa zwycięski wariant w checkoucie, który już istnieje, albo w folderze. Nie robi merge.
+- `promote` — `--dest` materializuje zwycięski wariant w katalogu; `--git` wymaga drzewa roboczego Gita i tworzy commit. Żaden tryb nie robi merge ani nie usuwa z miejsca docelowego ścieżek nieobecnych w wariancie. Promowany jest tylko wariant na froncie; każdy inny dostaje `not_on_frontier`, ze swoim statusem i identyfikatorami frontu. `--force --reason <tekst>` to ludzkie obejście, które polityka w `ACVC_FORCE_PROMOTE` (domyślnie `deny`, `tty`, `allow`) może odrzucić z `force_denied`; `promote` w MCP nie ma force. Powtórzenie promote do tego samego celu zwraca `already_promoted`.
 - `pack` — zagęszcza zimne bloby. Nie zmienia odczytu status ani record.
 
 Podglądy, wszystkie wołają program:
 
 - `web` — strona pod `127.0.0.1:9420`.
 - `tui` — terminal.
-- `mcp` — serwer stdio. Nie otwiera SQLite. Każde narzędzie uruchamia plik binarny od nowa.
+- `mcp` — serwer stdio. Nie otwiera SQLite. Każde narzędzie uruchamia plik binarny od nowa. Narzędzia to polecenia agenta; `tui`, `web`, `serve`, `obsidian` i `mcp` nie są wymienione i odmawiają. Każdy schemat wejścia jest zamknięty: nieznane pole, zły typ lub wartość spoza opcji kończy się błędem `invalid_arguments` z `context.field`, nigdy tekstem wiersza poleceń. Wynik przychodzi jako tekst i jako `structuredContent` (tablica to `{"items": [...]}`); narzędzia odczytu publikują `outputSchema`. Prompt `research_loop` (`prompts/list`, `prompts/get`, opcjonalny argument `campaign`) uruchamia pętlę: jego tekst to dokumenty `como-usar` i `boas-praticas` tego kontraktu, w języku komputera. Zasób `acvc://campaign/<nazwa>/frontier` (`resources/list`, `resources/read`) to granica jednej kampanii, w repozytorium znalezionym od folderu serwera. `resources/subscribe` sprawia, że serwer wysyła `notifications/resources/updated` do 2 sekund po zmianie tej granicy, a nic, gdy się nie zmienia. Powiadomienie to wskazówka: przeczytaj zasób albo wywołaj `frontier`, aby poznać prawdę.
+- `setup <runner>` — `claude-code` zapisuje `.mcp.json`, `opencode` zapisuje `opencode.json`, `antigravity` zapisuje `.agents/plugins/acvc/mcp_config.json`, zawsze w folderze projektu (`--dir`). Uruchamia polecenie, które zapisze (`--command`, domyślnie `acvc`), pyta o listę narzędzi i prompt `research_loop` i zapisuje tylko wtedy, gdy odpowiedzą. Inne wpisy zostają; plik, który nie jest zwykłym JSON, jest odrzucany i nietknięty. `--dry-run` niczego nie zapisuje. Uruchamia je człowiek; to nie jest narzędzie MCP.
 - `obsidian` — instaluje podgląd w vault. Polecenie w Obsidian to Open ACVC.
 
 Zdalnie: `serve`, `push`, `fetch`. Strona zdalna nie robi checkoutu ani merge. Nie wysyła ponownie obiektu, który druga strona już ma.

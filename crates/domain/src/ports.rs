@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::{
-    Hash, IndexEntry, ListedFile, Marker, MetricSpec, Result, Spend, StoredTrial, StoredVariant,
-    TreeEntry, Trial, Variant,
+    Hash, IdemKey, IndexEntry, KeyedInsert, ListedFile, Marker, MetricSpec, Result, Spend,
+    StoredTrial, StoredVariant, TreeEntry, Trial, Variant,
 };
 
 pub struct PackReport {
@@ -55,6 +55,7 @@ pub trait VariantStore: Send + Sync {
 
 pub trait TrialStore: Send + Sync {
     fn insert_trial(&self, trial: &Trial, now: i64) -> Result<Hash>;
+    fn insert_keyed_trial(&self, trial: &Trial, key: &IdemKey, now: i64) -> Result<KeyedInsert>;
     fn trials_of(&self, variant: &Hash) -> Result<Vec<StoredTrial>>;
     fn reject(&self, variant: &Hash, reason: &str, now: i64) -> Result<()>;
     fn rejection_of(&self, variant: &Hash) -> Result<Option<String>>;
@@ -78,6 +79,8 @@ pub trait DirectoryScan: Send + Sync {
 pub trait CheckoutWrite: Send + Sync {
     fn prepare_empty_dir(&self, path: &Path) -> Result<()>;
     fn create_dirs(&self, path: &Path) -> Result<()>;
+    /// The absolute path with links resolved; the path must exist.
+    fn canonical(&self, path: &Path) -> Result<PathBuf>;
     fn place_reflink(&self, from: &Path, to: &Path, mode: u32) -> Result<()>;
 }
 
@@ -105,4 +108,6 @@ pub trait GitPort: Send + Sync {
         message: &str,
         author: &str,
     ) -> Result<()>;
+    /// The newest commit in HEAD's history whose message has a line equal to `line`.
+    fn find_commit(&self, repo: &Path, line: &str) -> Result<Option<String>>;
 }

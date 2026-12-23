@@ -3,16 +3,28 @@ use std::env;
 use std::path::{Path, PathBuf};
 
 use acvc_app::{RecordRequest, SeedRequest};
-use acvc_domain::{Direction, EdgeKind, Error, Hash, MetricSpec, Result};
+use acvc_domain::{
+    CAMPAIGN_NOT_FOUND, Direction, EdgeKind, Hash, INVALID_INPUT, IO_FAILURE, IdemKey, MetricSpec,
+    Result, UNKNOWN_TOOL, coded,
+};
 
-use crate::args::{CampaignCommand, Cli, Command, Format};
+use crate::args::{CampaignCommand, Cli, Command, Format, Ids};
+use crate::effects;
+use crate::exposure;
 use crate::init_at;
 use crate::locate::{from_repo, from_workspace};
 use crate::present::{self, emit};
+use crate::trace;
 
 pub fn dispatch(cli: Cli) -> Result<()> {
     let format = cli.format;
     let repo = cli.repo.as_deref();
+    if exposure::of(&cli.command) == exposure::Exposure::CliOnly
+        && env::var_os(exposure::MCP_ENV).is_some()
+    {
+        return Err(coded(&UNKNOWN_TOOL, "command is CLI-only; a person runs it in a terminal")
+            .ctx("reason", "cli_only"));
+    }
     match cli.command {
         Command::Init => {
             let path = repo.unwrap_or(Path::new(".")).to_path_buf();
@@ -116,22 +128,43 @@ pub fn dispatch(cli: Cli) -> Result<()> {
                 agent,
                 parents: resolve_all(&app, &parents)?,
             })?;
-            let (value, text) = present::record(&report);
-            emit(format, value, text);
+            let mut reply = present::record(&report);
+            effects::after_record(&app, &mut reply, &report)?;
+            emit(format, reply.0, reply.1);
         }
-        Command::Score { variant, metrics } => {
+        Command::Score {
+            variant,
+            key,
+            metrics,
+            from_trace,
+        } => {
             let (app, id) = here(repo, variant)?;
-            let (value, text) = present::score(&app.score(&id, &parse_scores(&metrics)?)?);
-            emit(format, value, text);
+            let before = app.standing(&id)?;
+            let mut scores = parse_scores(&metrics)?;
+            let mut key = key;
+            if let Some(source) = from_trace {
+                let evidence = trace::read(&source)?;
+                trace::merge(&before.metrics, evidence.metrics, &mut scores)?;
+                key.get_or_insert(evidence.key);
+            }
+            let key = IdemKey::parse(&key.ok_or_else(|| {
+                coded(&acvc_domain::INVALID_USAGE, "score needs --key or --from-trace").ctx("field", "key")
+            })?)?;
+            let report = app.score(&id, &key, &scores)?;
+            let mut reply = present::score(&report);
+            effects::after_score(&app, &mut reply, &id, &before, &app.standing(&id)?)?;
+            emit(format, reply.0, reply.1);
         }
         Command::Reject { variant, reason } => {
             let (app, id) = here(repo, variant)?;
             app.reject(&id, &reason)?;
-            emit(
-                format,
+            let mut reply = (
                 serde_json::json!({ "variant": id.to_hex(), "rejected": true }),
                 format!("rejected {}", id.to_hex()),
             );
+            let after = app.standing(&id)?;
+            effects::extend(&app, &mut reply, after.status, None, after.next(&id).as_ref())?;
+            emit(format, reply.0, reply.1);
         }
         Command::Compare { left, right } => {
             let app = from_repo(repo)?;
@@ -161,9 +194,13 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             let (value, text) = present::recall(&app.recall(&campaign, &query)?);
             emit(format, value, text);
         }
-        Command::Why { variant } => {
-            let (app, id) = here(repo, variant)?;
-            let (value, text) = present::why(&app.why(&id)?);
+        Command::Why { variants } => {
+            let (app, ids) = several(repo, &variants)?;
+            let mut shown = Vec::new();
+            for id in &ids {
+                shown.push(present::why(&app.why(id)?));
+            }
+            let (value, text) = present::together(shown);
             emit(format, value, text);
         }
         Command::Backtrack { variant, into } => {
@@ -202,11 +239,24 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             let (value, text) = present::transfer(&report);
             emit(format, value, text);
         }
-        Command::Promote { variant, dest, git } => promote(format, repo, &variant, dest, git)?,
-        Command::Context { campaign } => {
+        Command::Promote {
+            variant,
+            dest,
+            git,
+            force,
+            reason,
+        } => promote(format, repo, &variant, dest, git, (force, reason))?,
+        Command::Context {
+            campaign,
+            view,
+            limit,
+            depth,
+            ids,
+        } => {
             let app = from_repo(repo)?;
             let campaign = sole_campaign(&app, campaign)?;
-            let (value, text) = crate::consult::context(&app.context(&campaign)?);
+            let report = app.context(&campaign)?;
+            let (value, text) = crate::consult::view(&app, &report, (view, limit, depth, ids))?;
             emit(format, value, text);
         }
         Command::Guide => {
@@ -239,6 +289,17 @@ pub fn dispatch(cli: Cli) -> Result<()> {
                 format!("campanha {campaign} soma {total} tokens"),
             );
         }
+        Command::Setup {
+            runner,
+            dir,
+            command,
+            dry_run,
+        } => {
+            let dir = dir.unwrap_or_else(|| PathBuf::from("."));
+            let done = crate::setup::run(runner, &dir, &command, dry_run)?;
+            let (value, text) = crate::setup::render(&done);
+            emit(format, value, text);
+        }
         Command::Tui => acvc_tui::run(&from_repo(repo)?)?,
         Command::Mcp => crate::mcp::serve()?,
         Command::Web { bind } => crate::web::listen(repo, &bind, format)?,
@@ -253,13 +314,25 @@ fn promote(
     variant: &str,
     dest: Option<PathBuf>,
     git: Option<PathBuf>,
+    (force, reason): (bool, Option<String>),
 ) -> Result<()> {
+    let reason = crate::force::reason_for(
+        force,
+        reason.as_deref(),
+        crate::force::Policy::from_env()?,
+        crate::force::stdin_is_terminal(),
+    )?;
     let app = from_repo(repo)?;
     let id = app.resolve(variant)?;
     let report = match (dest, git) {
-        (Some(dest), None) => app.promote_dest(&id, &dest)?,
-        (None, Some(dest)) => app.promote_git(&id, &dest)?,
-        _ => return Err(Error::new("promote needs exactly one of --dest or --git")),
+        (Some(dest), None) => app.promote_dest(&id, &dest, reason.as_deref())?,
+        (None, Some(dest)) => app.promote_git(&id, &dest, reason.as_deref())?,
+        _ => {
+            return Err(coded(
+                &INVALID_INPUT,
+                "promote needs exactly one of --dest or --git",
+            ));
+        }
     };
     let (value, text) = present::promote(&report);
     emit(format, value, text);
@@ -269,9 +342,9 @@ fn promote(
 fn parse_schema(raw: &[String]) -> Result<Vec<MetricSpec>> {
     raw.iter()
         .map(|item| {
-            let (name, direction) = item
-                .split_once(':')
-                .ok_or_else(|| Error::new("metric must be name:direction").ctx("metric", item))?;
+            let (name, direction) = item.split_once(':').ok_or_else(|| {
+                coded(&INVALID_INPUT, "metric must be name:direction").ctx("metric", item)
+            })?;
             Ok(MetricSpec {
                 name: name.to_string(),
                 direction: Direction::parse(direction)?,
@@ -285,10 +358,10 @@ fn parse_scores(raw: &[String]) -> Result<BTreeMap<String, f64>> {
     for item in raw {
         let (name, value) = item
             .split_once('=')
-            .ok_or_else(|| Error::new("score must be name=value").ctx("metric", item))?;
-        let parsed = value
-            .parse::<f64>()
-            .map_err(|_| Error::new("metric value is not a number").ctx("metric", item))?;
+            .ok_or_else(|| coded(&INVALID_INPUT, "score must be name=value").ctx("metric", item))?;
+        let parsed = value.parse::<f64>().map_err(|_| {
+            coded(&INVALID_INPUT, "metric value is not a number").ctx("metric", item)
+        })?;
         scores.insert(name.to_string(), parsed);
     }
     Ok(scores)
@@ -299,7 +372,9 @@ fn live_repo(app: &acvc_app::App) -> Result<(serde_json::Value, String)> {
     let mut reports = Vec::new();
     let mut text = String::from("\nNeste repositório agora:\n");
     for name in &names {
-        let (value, body) = crate::consult::context(&app.context(name)?);
+        let report = app.context(name)?;
+        let (value, body) =
+            crate::brief::summary(app, &report, crate::consult::SUMMARY_LIMIT, Ids::Short)?;
         reports.push(value);
         text.push_str(&body);
         text.push('\n');
@@ -327,17 +402,31 @@ fn here(repo: Option<&Path>, variant: Option<String>) -> Result<(acvc_app::App, 
     Ok((app, id))
 }
 
+/// One app and the variants named, or the workspace variant when none is named.
+fn several(repo: Option<&Path>, prefixes: &[String]) -> Result<(acvc_app::App, Vec<Hash>)> {
+    if prefixes.is_empty() {
+        let (app, id) = here(repo, None)?;
+        return Ok((app, vec![id]));
+    }
+    let app = from_repo(repo)?;
+    let ids = prefixes
+        .iter()
+        .map(|prefix| app.resolve(prefix))
+        .collect::<Result<Vec<_>>>()?;
+    Ok((app, ids))
+}
+
 fn sole_campaign(app: &acvc_app::App, given: Option<String>) -> Result<String> {
     if let Some(name) = given {
         return Ok(name);
     }
     match app.campaigns()?.as_slice() {
         [name] => Ok(name.clone()),
-        [] => Err(Error::new("no campaign").ctx("fix", "campaign create")),
-        names => Err(Error::new("name the campaign").ctx("campaigns", names.join(" "))),
+        [] => Err(coded(&CAMPAIGN_NOT_FOUND, "no campaign").ctx("fix", "campaign create")),
+        names => Err(coded(&INVALID_INPUT, "name the campaign").ctx("campaigns", names.join(" "))),
     }
 }
 
 fn cwd() -> Result<PathBuf> {
-    env::current_dir().map_err(|err| Error::new(err.to_string()).ctx("op", "cwd"))
+    env::current_dir().map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "cwd"))
 }

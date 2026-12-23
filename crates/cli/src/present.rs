@@ -5,15 +5,29 @@ use acvc_app::{
     BacktrackReport, BeatenBy, CompareReport, FrontierRow, MaterializeReport, PromoteReport,
     RecallHit, RecordReport, ScoreReport, SeedReport, StatusReport, TransferReport, WhyReport,
 };
-use acvc_domain::{Direction, EdgeKind, Hash, MetricSpec, PackReport, ScoreRelation};
+use acvc_domain::{
+    Direction, EdgeKind, Hash, MetricSpec, PackReport, Phase, PromotionView, ScoreRelation,
+};
 use serde_json::{Value, json};
 
 use crate::args::Format;
 
 pub fn emit(format: Format, value: Value, text: String) {
+    let warnings = crate::notes::take();
     match format {
-        Format::Json => println!("{value}"),
-        Format::Text => println!("{text}"),
+        Format::Json => {
+            let (value, aside) = crate::notes::attach(value, &warnings);
+            println!("{value}");
+            if let Some(aside) = aside {
+                eprintln!("{aside}");
+            }
+        }
+        Format::Text => {
+            println!("{text}");
+            for warning in &warnings {
+                println!("{}", crate::notes::line(warning));
+            }
+        }
     }
 }
 
@@ -59,7 +73,10 @@ pub fn seed(report: &SeedReport) -> (Value, String) {
             "\n{}",
             acvc_text::fill(
                 "weighed",
-                &[("path", item.path.as_str()), ("bytes", &item.bytes.to_string())]
+                &[
+                    ("path", item.path.as_str()),
+                    ("bytes", &item.bytes.to_string())
+                ]
             )
         ));
     }
@@ -107,8 +124,23 @@ pub fn record(report: &RecordReport) -> (Value, String) {
 }
 
 pub fn score(report: &ScoreReport) -> (Value, String) {
-    let value = json!({ "trial": hex(&report.trial), "variant": hex(&report.variant) });
-    (value, format!("trial {}", hex(&report.trial)))
+    let value = json!({
+        "trial": hex(&report.trial),
+        "variant": hex(&report.variant),
+        "duplicate": report.duplicate,
+        "created_at": report.created_at,
+        "metrics": report.metrics,
+    });
+    let text = if report.duplicate {
+        format!(
+            "duplicate of trial {} stored at {}",
+            hex(&report.trial),
+            report.created_at
+        )
+    } else {
+        format!("trial {}", hex(&report.trial))
+    };
+    (value, text)
 }
 
 pub fn materialize(report: &MaterializeReport) -> (Value, String) {
@@ -346,6 +378,7 @@ pub fn why(report: &WhyReport) -> (Value, String) {
         "beaten_by": report.beaten_by.iter().map(beaten_json).collect::<Vec<_>>(),
         "parent_claims": report.parent_claims,
         "child_claims": report.child_claims,
+        "promotions": report.promotions.iter().map(promotion_json).collect::<Vec<_>>(),
     });
     let mut text = format!("{}\n", report.claim);
     if !report.assumptions.is_empty() {
@@ -401,11 +434,11 @@ pub fn why(report: &WhyReport) -> (Value, String) {
         let _ = writeln!(
             text,
             "{}",
-            acvc_text::fill(
-                "came_from",
-                &[("names", &report.parent_claims.join("; "))]
-            )
+            acvc_text::fill("came_from", &[("names", &report.parent_claims.join("; "))])
         );
+    }
+    for line in report.promotions.iter().map(promotion_line) {
+        let _ = writeln!(text, "{line}");
     }
     let _ = writeln!(
         text,
@@ -506,9 +539,86 @@ pub fn pack(report: &PackReport) -> (Value, String) {
     (value, format!("packed {} objects", report.objects))
 }
 
+fn promotion_json(view: &PromotionView) -> Value {
+    json!({
+        "dest": view.key.dest,
+        "kind": view.key.kind.as_str(),
+        "phase": view.phase.as_str(),
+        "status": view.status,
+        "forced": view.forced,
+        "reason": view.reason,
+        "commit": view.commit,
+        "at": view.at,
+    })
+}
+
+fn promotion_line(view: &PromotionView) -> String {
+    let status = acvc_text::status_label(&view.status);
+    if view.phase != Phase::Done {
+        return acvc_text::fill("promotion_pending", &[("dest", &view.key.dest)]);
+    }
+    match (&view.reason, view.forced) {
+        (Some(reason), true) => acvc_text::fill(
+            "promotion_forced",
+            &[
+                ("dest", &view.key.dest),
+                ("status", &status),
+                ("reason", reason),
+            ],
+        ),
+        _ => acvc_text::fill(
+            "promotion",
+            &[("dest", &view.key.dest), ("status", &status)],
+        ),
+    }
+}
+
 pub fn promote(report: &PromoteReport) -> (Value, String) {
-    let value = json!({ "variant": hex(&report.variant), "dest": report.dest, "files": report.files, "git": report.git });
-    (value, format!("promoted {} files", report.files))
+    let value = json!({
+        "variant": hex(&report.variant),
+        "dest": report.dest,
+        "files": report.files,
+        "git": report.git,
+        "already_promoted": report.already_promoted,
+        "status": report.status,
+        "forced": report.forced,
+        "reason": report.reason,
+        "commit": report.commit,
+    });
+    let dest = report.dest.display().to_string();
+    let mut text = if report.already_promoted {
+        acvc_text::fill("promoted_already", &[("dest", &dest)])
+    } else {
+        acvc_text::fill(
+            "promoted",
+            &[("files", &report.files.to_string()), ("dest", &dest)],
+        )
+    };
+    if report.forced && !report.already_promoted {
+        text.push('\n');
+        text.push_str(&acvc_text::fill(
+            "promoted_forced",
+            &[
+                ("status", &acvc_text::status_label(&report.status)),
+                ("reason", report.reason.as_deref().unwrap_or_default()),
+            ],
+        ));
+    }
+    (value, text)
+}
+
+/// One report as it is; several as a list in the order given.
+pub fn together(mut shown: Vec<(Value, String)>) -> (Value, String) {
+    if shown.len() == 1 {
+        return shown.remove(0);
+    }
+    let text = shown
+        .iter()
+        .map(|(_, text)| text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let value = Value::Array(shown.into_iter().map(|(value, _)| value).collect());
+    (value, text)
 }
 
 #[cfg(test)]

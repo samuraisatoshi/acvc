@@ -1,4 +1,4 @@
-use acvc_domain::{Error, Result, Variant};
+use acvc_domain::{Result, Variant};
 use rusqlite::{Connection, params};
 
 use crate::error::sql_err;
@@ -35,7 +35,10 @@ pub(crate) fn fts_query(query: &str) -> Result<String> {
         .map(|token| format!("\"{token}\"*"))
         .collect();
     if parts.is_empty() {
-        return Err(Error::new("empty recall query"));
+        return Err(acvc_domain::coded(
+            &acvc_domain::INVALID_INPUT,
+            "empty recall query",
+        ));
     }
     Ok(parts.join(" AND "))
 }

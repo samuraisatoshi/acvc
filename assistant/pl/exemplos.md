@@ -16,13 +16,13 @@ JSON z seed podaje wariant, drzewo, ile plików weszło i które ważyły więce
 
 ```text
 acvc record --repo . --workspace ./hipoteza --parent PREFIKS --premise "indeks jest drzewem" --assumption "klucze są posortowane" --intent "krótsze szukanie" --agent researcher --edge mutate
-acvc score --repo . --variant PREFIKS --metric tests_passed=16 --metric latency_ms=4
+acvc score --repo . --key first-run --variant PREFIKS --metric tests_passed=16 --metric latency_ms=4
 ```
 
 ## Zobaczyć, co wciąż konkuruje
 
 ```text
-acvc context --repo . --campaign szukanie
+acvc context --repo . --campaign szukanie --view summary
 acvc frontier --repo . --campaign szukanie
 acvc why --repo . PREFIKS
 acvc recall --repo . --campaign szukanie --query "drzewo"
@@ -34,12 +34,12 @@ acvc compare --repo . PREFIKS_A PREFIKS_B
 ## Dwa pomiary tej samej hipotezy
 
 ```text
-acvc score --repo . --variant PREFIKS --metric tests_passed=10 --metric latency_ms=10
-acvc score --repo . --variant PREFIKS --metric tests_passed=1 --metric latency_ms=1
-acvc score --repo . --variant PREFIKS --metric tests_passed=0 --metric latency_ms=20
+acvc score --repo . --key try-1 --variant PREFIKS --metric tests_passed=10 --metric latency_ms=10
+acvc score --repo . --key try-2 --variant PREFIKS --metric tests_passed=1 --metric latency_ms=1
+acvc score --repo . --key try-3 --variant PREFIKS --metric tests_passed=0 --metric latency_ms=20
 ```
 
-Dwa pierwsze są nieporównywalne i zostają na granicy. Trzeci jest gorszy w obu miarach, schodzi z granicy i zostaje w `why`.
+Dwa pierwsze są nieporównywalne i zostają na granicy. Trzeci jest gorszy w obu miarach, schodzi z granicy i zostaje w `why`. Każdy pomiar ma własny klucz. Powtórzenie wywołania z tym samym kluczem i tymi samymi liczbami niczego nowego nie zapisuje.
 
 ## Zamknięcie z zamiarem
 

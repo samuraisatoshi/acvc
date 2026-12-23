@@ -3,7 +3,10 @@ use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
 
 use acvc_app::{App, ObjectBytes, TransferReport};
-use acvc_domain::{Error, Hash, Result, Variant, missing_hashes};
+use acvc_domain::{
+    Hash, NETWORK_FAILURE, PROTOCOL_VIOLATION, REMOTE_REFUSED, Result, Variant, coded,
+    missing_hashes,
+};
 
 use crate::args::Format;
 use crate::present;
@@ -12,16 +15,17 @@ use crate::wire::{self, Body};
 const TIMEOUT: Duration = Duration::from_secs(30);
 
 pub fn listen(app: &App, bind: &str, format: Format) -> Result<()> {
-    let listener =
-        TcpListener::bind(bind).map_err(|err| Error::new(err.to_string()).ctx("bind", bind))?;
+    let listener = TcpListener::bind(bind)
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("bind", bind))?;
     let addr = listener
         .local_addr()
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "local_addr"))?;
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "local_addr"))?;
     let (value, text) = present::listening(&addr.to_string());
     present::emit(format, value, text);
     let _ = std::io::stdout().flush();
     for incoming in listener.incoming() {
-        let stream = incoming.map_err(|err| Error::new(err.to_string()).ctx("op", "accept"))?;
+        let stream =
+            incoming.map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "accept"))?;
         let stream = prepare(stream)?;
         serve_conn(app, stream)?;
     }
@@ -42,7 +46,9 @@ pub fn push_variant(app: &App, addr: &str, id: &Hash, campaign: &str) -> Result<
     wire::write_frame(&mut io, wire::BODIES, &wire::encode_bodies(&bodies)?)?;
     let (got, graph) = wire::decode_done(&read_expect(&mut io, wire::DONE)?)?;
     if got != offer.variant {
-        return Err(Error::new("remote variant id changed").ctx("variant", got.to_hex()));
+        return Err(
+            coded(&PROTOCOL_VIOLATION, "remote variant id changed").ctx("variant", got.to_hex())
+        );
     }
     Ok(report(offer.variant, &hashes, &need, payload_bytes, graph))
 }
@@ -53,29 +59,34 @@ pub fn fetch_variant(app: &App, addr: &str, id: &Hash, campaign: &str) -> Result
     wire::write_frame(&mut io, wire::FETCH, id.as_bytes())?;
     let (got, canonical, hashes) = wire::decode_offer(&read_expect(&mut io, wire::OFFER)?)?;
     if got != *id {
-        return Err(Error::new("remote variant id changed").ctx("variant", got.to_hex()));
+        return Err(
+            coded(&PROTOCOL_VIOLATION, "remote variant id changed").ctx("variant", got.to_hex())
+        );
     }
     let variant = Variant::decode(&canonical)?;
     if variant.id()? != *id {
-        return Err(
-            Error::new("variant encoding does not match the requested id")
-                .ctx("variant", id.to_hex()),
-        );
+        return Err(coded(
+            &PROTOCOL_VIOLATION,
+            "variant encoding does not match the requested id",
+        )
+        .ctx("variant", id.to_hex()));
     }
     let present = app.objects_present(&hashes)?;
     let missing = missing_hashes(&hashes, &present);
     wire::write_frame(&mut io, wire::NEED, &wire::encode_hashes(&missing)?)?;
     let bodies = wire::decode_bodies(&read_expect(&mut io, wire::BODIES)?)?;
     if !same_hashes(&bodies, &missing) {
-        return Err(Error::new("body list does not match the request"));
+        return Err(coded(
+            &PROTOCOL_VIOLATION,
+            "body list does not match the request",
+        ));
     }
     let payload_bytes = payload_len(&bodies);
     let objects = to_objects(bodies);
     let accepted = app.accept_variant(campaign, &canonical, &objects)?;
     if accepted.variant != *id {
-        return Err(
-            Error::new("accepted variant id changed").ctx("variant", accepted.variant.to_hex())
-        );
+        return Err(coded(&PROTOCOL_VIOLATION, "accepted variant id changed")
+            .ctx("variant", accepted.variant.to_hex()));
     }
     Ok(report(
         *id,
@@ -100,7 +111,7 @@ fn session(app: &App, io: &mut (impl Read + Write)) -> Result<()> {
     match frame.kind {
         wire::FETCH => fetch_server(app, io, &frame.body),
         wire::PUSH => push_server(app, io, &frame.body),
-        other => Err(Error::new("unexpected frame").ctx("kind", other)),
+        other => Err(coded(&PROTOCOL_VIOLATION, "unexpected frame").ctx("kind", other)),
     }
 }
 
@@ -124,20 +135,24 @@ fn push_server(app: &App, io: &mut (impl Read + Write), body: &[u8]) -> Result<(
     let (id, canonical, hashes) = wire::decode_offer(&offer_bytes)?;
     let variant = Variant::decode(&canonical)?;
     if variant.id()? != id {
-        return Err(Error::new("variant id does not match").ctx("variant", id.to_hex()));
+        return Err(
+            coded(&PROTOCOL_VIOLATION, "variant id does not match").ctx("variant", id.to_hex())
+        );
     }
     let present = app.objects_present(&hashes)?;
     let missing = missing_hashes(&hashes, &present);
     wire::write_frame(io, wire::NEED, &wire::encode_hashes(&missing)?)?;
     let bodies = wire::decode_bodies(&read_expect(io, wire::BODIES)?)?;
     if !same_hashes(&bodies, &missing) {
-        return Err(Error::new("body list does not match the request"));
+        return Err(coded(
+            &PROTOCOL_VIOLATION,
+            "body list does not match the request",
+        ));
     }
     let accepted = app.accept_variant(&campaign, &canonical, &to_objects(bodies))?;
     if accepted.variant != id {
-        return Err(
-            Error::new("accepted variant id changed").ctx("variant", accepted.variant.to_hex())
-        );
+        return Err(coded(&PROTOCOL_VIOLATION, "accepted variant id changed")
+            .ctx("variant", accepted.variant.to_hex()));
     }
     wire::write_frame(
         io,
@@ -152,7 +167,9 @@ fn select(objects: &[ObjectBytes], need: &[Hash]) -> Result<Vec<Body>> {
         let object = objects
             .iter()
             .find(|object| object.hash == *hash)
-            .ok_or_else(|| Error::new("object is not in the offer").ctx("hash", hash.to_hex()))?;
+            .ok_or_else(|| {
+                coded(&PROTOCOL_VIOLATION, "object is not in the offer").ctx("hash", hash.to_hex())
+            })?;
         bodies.push(Body {
             hash: object.hash,
             kind: object.kind,
@@ -205,9 +222,11 @@ fn same_hashes(bodies: &[Body], need: &[Hash]) -> bool {
 fn refuse_unknown(offered: &[Hash], need: &[Hash]) -> Result<()> {
     for hash in need {
         if !offered.contains(hash) {
-            return Err(
-                Error::new("peer asked for an object outside the offer").ctx("hash", hash.to_hex())
-            );
+            return Err(coded(
+                &PROTOCOL_VIOLATION,
+                "peer asked for an object outside the offer",
+            )
+            .ctx("hash", hash.to_hex()));
         }
     }
     Ok(())
@@ -215,7 +234,9 @@ fn refuse_unknown(offered: &[Hash], need: &[Hash]) -> Result<()> {
 
 fn hash_of(bytes: &[u8]) -> Result<Hash> {
     if bytes.len() != Hash::LEN {
-        return Err(Error::new("variant id must be 32 bytes").ctx("len", bytes.len()));
+        return Err(
+            coded(&PROTOCOL_VIOLATION, "variant id must be 32 bytes").ctx("len", bytes.len())
+        );
     }
     let mut raw = [0u8; Hash::LEN];
     raw.copy_from_slice(bytes);
@@ -226,26 +247,26 @@ fn read_expect(io: &mut impl Read, kind: u8) -> Result<Vec<u8>> {
     let frame = wire::read_frame(io)?;
     if frame.kind == wire::FAIL {
         let message = String::from_utf8_lossy(&frame.body);
-        return Err(Error::new(message.to_string()).ctx("op", "remote"));
+        return Err(coded(&REMOTE_REFUSED, message.to_string()).ctx("op", "remote"));
     }
     wire::expect(frame, kind)
 }
 
 fn connect(addr: &str) -> Result<TcpStream> {
-    let stream =
-        TcpStream::connect(addr).map_err(|err| Error::new(err.to_string()).ctx("addr", addr))?;
+    let stream = TcpStream::connect(addr)
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("addr", addr))?;
     prepare(stream)
 }
 
 fn prepare(stream: TcpStream) -> Result<TcpStream> {
     stream
         .set_read_timeout(Some(TIMEOUT))
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "timeout"))?;
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "timeout"))?;
     stream
         .set_write_timeout(Some(TIMEOUT))
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "timeout"))?;
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "timeout"))?;
     stream
         .set_nodelay(true)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "nodelay"))?;
+        .map_err(|err| coded(&NETWORK_FAILURE, err.to_string()).ctx("op", "nodelay"))?;
     Ok(stream)
 }

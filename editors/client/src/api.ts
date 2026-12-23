@@ -58,8 +58,8 @@ export class Acvc {
     return this.call(args);
   }
 
-  score(variant: string, metrics: string[]): Promise<Scored> {
-    return this.call(["score", "--variant", variant, ...flag("--metric", metrics)]);
+  score(variant: string, key: string, metrics: string[]): Promise<Scored> {
+    return this.call(["score", "--key", key, "--variant", variant, ...flag("--metric", metrics)]);
   }
 
   frontier(campaign: string): Promise<Frontier> {

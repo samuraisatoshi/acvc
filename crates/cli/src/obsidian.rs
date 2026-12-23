@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use acvc_domain::{Error, Result};
+use acvc_domain::{Error, IO_FAILURE, NOT_FOUND, Result, coded};
 use serde_json::json;
 
 use crate::args::Format;
@@ -17,12 +17,12 @@ pub fn install(format: Format, repo: Option<&Path>, vault: Option<PathBuf>) -> R
     let repo = app.repo().to_path_buf();
     let vault = vault.unwrap_or_else(|| repo.join("obsidian-vault"));
     if !vault.is_dir() {
-        return Err(Error::new("vault folder is missing")
+        return Err(coded(&NOT_FOUND, "vault folder is missing")
             .ctx("vault", vault.display().to_string())
             .ctx("fix", "obsidian --vault <pasta>"));
     }
     let binary = std::env::current_exe()
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "current exe"))?;
+        .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "current exe"))?;
     let plugin = vault.join(".obsidian/plugins/acvc");
     fs::create_dir_all(&plugin).map_err(|err| io(err, &plugin))?;
     write(&plugin.join("manifest.json"), MANIFEST.as_bytes())?;
@@ -33,7 +33,7 @@ pub fn install(format: Format, repo: Option<&Path>, vault: Option<PathBuf>) -> R
         "repo": repo,
     });
     let settings = serde_json::to_vec_pretty(&data)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "obsidian settings"))?;
+        .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "obsidian settings"))?;
     write(&plugin.join("data.json"), &settings)?;
     enable(&vault.join(".obsidian/community-plugins.json"))?;
     emit(
@@ -55,8 +55,9 @@ pub fn install(format: Format, repo: Option<&Path>, vault: Option<PathBuf>) -> R
 fn enable(path: &Path) -> Result<()> {
     let mut ids = if path.is_file() {
         let text = fs::read_to_string(path).map_err(|err| io(err, path))?;
-        serde_json::from_str::<Vec<String>>(&text)
-            .map_err(|err| Error::new(err.to_string()).ctx("path", path.display().to_string()))?
+        serde_json::from_str::<Vec<String>>(&text).map_err(|err| {
+            coded(&IO_FAILURE, err.to_string()).ctx("path", path.display().to_string())
+        })?
     } else {
         Vec::new()
     };
@@ -64,7 +65,7 @@ fn enable(path: &Path) -> Result<()> {
         ids.push("acvc".to_string());
     }
     let body = serde_json::to_vec_pretty(&ids)
-        .map_err(|err| Error::new(err.to_string()).ctx("op", "obsidian plugins"))?;
+        .map_err(|err| coded(&IO_FAILURE, err.to_string()).ctx("op", "obsidian plugins"))?;
     write(path, &body)
 }
 
@@ -76,7 +77,7 @@ fn write(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 
 fn io(err: std::io::Error, path: &Path) -> Error {
-    Error::new(err.to_string())
+    coded(&IO_FAILURE, err.to_string())
         .ctx("op", "obsidian")
         .ctx("path", path.display().to_string())
 }

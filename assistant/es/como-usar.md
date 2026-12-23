@@ -2,7 +2,7 @@
 
 Los pasos de abajo usan los nombres de los comandos. Un intento es una hipótesis. Una medición es un ensayo. Los intentos que nadie superó en todos los números son la frontera.
 
-1. `acvc context --campaign NOMBRE` antes de proponer, medir o descartar.
+1. `acvc context --campaign NOMBRE --view summary` antes de proponer, medir o descartar.
 2. Si la campaña no existe: `acvc init --repo .` y `acvc campaign create NOMBRE --metric metrica:higher`.
 3. La primera hipótesis es `seed` de la carpeta que contiene los archivos de la hipótesis, con `--premise`, `--assumption`, `--intent` y `--agent`.
 4. Cambió un archivo: `record`. Sin `--parent`, el padre es la hipótesis a la que apunta el workspace. `record` pasa a apuntar el workspace a la hipótesis nueva, así que el `record` siguiente se encadena a ella. Dos hijos del seed piden `--parent` con el id del seed, o `materialize` del seed antes de cada `record`. No haga otro `seed`.
@@ -11,7 +11,7 @@ Los pasos de abajo usan los nombres de los comandos. Un intento es una hipótesi
 7. Dos medidas concretas: `compare`.
 8. La hipótesis murió por un motivo conocido: `reject --reason`. Sin motivo, no rechace. La lectura ya dice que el motivo no quedó registrado.
 9. La sesión gastó tokens y ese número se conoce: `spend`. No estime.
-10. La variante que ganó entra en Git con `promote` en un checkout que ya existe.
+10. Usa `promote --dest` para materializar la variante elegida en una carpeta, o `promote --git` para crear un commit en un worktree de Git existente.
 
 Prefijo de identificador: de 8 a 64 caracteres hexadecimales, sin ambigüedad.
 

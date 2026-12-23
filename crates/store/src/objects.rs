@@ -1,21 +1,25 @@
-use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::fs::{self, File};
+use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use acvc_domain::{BlobCache, Error, Hash, ObjectStore, Result, TreeEntry};
+use acvc_domain::{BlobCache, Hash, ObjectStore, Result, TreeEntry};
 use rusqlite::params;
 
+use crate::busy::BusyPolicy;
 use crate::db::{Db, meta_get, meta_set};
 use crate::error::{io_err, sql_err};
+use crate::logfile::{HEADER, append_record, ensure_header, read_record, scan_log};
+use crate::objlock::{LogLock, Mode};
 
-const HEADER: &[u8; 8] = b"ACVCLOG1";
-const MAX_OBJECT: u64 = 512 * 1024 * 1024;
+static PARTIALS: AtomicU64 = AtomicU64::new(0);
 
 pub struct Objects {
     pub(crate) db: Arc<Db>,
     pub(crate) acvc: PathBuf,
     gate: Mutex<()>,
+    lock: LogLock,
 }
 
 pub(crate) struct Located {
@@ -28,10 +32,12 @@ pub(crate) struct Located {
 
 impl Objects {
     pub(crate) fn open(db: Arc<Db>, acvc: PathBuf) -> Result<Self> {
+        let lock = LogLock::new(&acvc, BusyPolicy::from_env()?.total);
         let objects = Self {
             db,
             acvc,
             gate: Mutex::new(()),
+            lock,
         };
         objects.sync()?;
         Ok(objects)
@@ -45,29 +51,69 @@ impl Objects {
         self.acvc.join("objects.pack")
     }
 
+    pub(crate) fn lock_file(&self, mode: Mode) -> Result<crate::objlock::Held> {
+        self.lock.acquire(mode)
+    }
+
     pub(crate) fn lock_gate(&self) -> Result<std::sync::MutexGuard<'_, ()>> {
         self.gate
             .lock()
-            .map_err(|_| Error::new("object log lock poisoned"))
+            .map_err(|_| acvc_domain::coded(&acvc_domain::INTERNAL, "object log lock poisoned"))
     }
 
+    // The open check is shared; only a log longer than its recorded end needs the exclusive lock.
     fn sync(&self) -> Result<()> {
         let _gate = self.lock_gate()?;
+        {
+            let _shared = self.lock.acquire(Mode::Shared)?;
+            if self.log_is_current()? {
+                return Ok(());
+            }
+        }
+        let _held = self.lock.acquire(Mode::Exclusive)?;
         ensure_header(&self.log_path())?;
+        self.catch_up_locked()
+    }
+
+    fn log_is_current(&self) -> Result<bool> {
+        let path = self.log_path();
+        let Ok(mut file) = File::open(&path) else {
+            return Ok(false);
+        };
+        let len = file
+            .metadata()
+            .map_err(|err| io_err(err, "stat log", &path))?
+            .len();
+        let mut magic = [0u8; 8];
+        if len < HEADER.len() as u64 || file.read_exact(&mut magic).is_err() || &magic != HEADER {
+            return Ok(false);
+        }
+        let conn = self.db.lock()?;
+        let end = meta_get(&conn, "log_end")?.and_then(|value| value.parse::<u64>().ok());
+        Ok(end == Some(len))
+    }
+
+    // Holds the exclusive lock. Indexes what a dead writer left whole and cuts what it left torn.
+    fn catch_up_locked(&self) -> Result<()> {
         let len = fs::metadata(self.log_path())
             .map_err(|err| io_err(err, "stat log", &self.log_path()))?
             .len();
         let conn = self.db.lock()?;
-        let start = meta_get(&conn, "log_end")?
-            .and_then(|value| value.parse::<u64>().ok())
-            .unwrap_or(HEADER.len() as u64);
+        let committed = meta_get(&conn, "log_end")?.and_then(|value| value.parse::<u64>().ok());
         drop(conn);
+        let start = committed.unwrap_or(HEADER.len() as u64);
         if start > len {
             return self.reconcile_locked();
         }
-        let end = scan_log(&self.log_path(), start, &self.db)?;
-        let conn = self.db.lock()?;
-        meta_set(&conn, "log_end", &end.to_string())
+        if start == len {
+            return Ok(());
+        }
+        let end = scan_log(&self.log_path(), start, &self.db, committed.is_some())?;
+        if end == start {
+            return Ok(());
+        }
+        self.db
+            .write("log end", |tx| meta_set(tx, "log_end", &end.to_string()))
     }
 
     fn put_raw(&self, kind: u8, payload: &[u8], hash: Hash) -> Result<()> {
@@ -83,15 +129,28 @@ impl Objects {
             return Ok(());
         }
         drop(conn);
-        let offset = append_record(&self.log_path(), kind, payload)?;
+        let _held = self.lock.acquire(Mode::Exclusive)?;
         let conn = self.db.lock()?;
-        conn.execute(
-            "INSERT OR IGNORE INTO objects(hash, offset, len, kind) VALUES (?1, ?2, ?3, ?4)",
-            params![hex, offset as i64, payload.len() as i64, kind as i64],
-        )
-        .map_err(|err| sql_err(err, "object insert"))?;
+        let exists: bool = conn
+            .query_row("SELECT 1 FROM objects WHERE hash = ?1", [&hex], |_| Ok(()))
+            .optional_row()
+            .map_err(|err| sql_err(err, "object lookup"))?
+            .is_some();
+        drop(conn);
+        if exists {
+            return Ok(());
+        }
+        self.catch_up_locked()?;
+        let offset = append_record(&self.log_path(), kind, payload)?;
         let end = offset + 1 + 8 + payload.len() as u64;
-        meta_set(&conn, "log_end", &end.to_string())
+        self.db.write("object insert", |tx| {
+            tx.execute(
+                "INSERT OR IGNORE INTO objects(hash, offset, len, kind) VALUES (?1, ?2, ?3, ?4)",
+                params![hex, offset as i64, payload.len() as i64, kind as i64],
+            )
+            .map_err(|err| sql_err(err, "object insert"))?;
+            meta_set(tx, "log_end", &end.to_string())
+        })
     }
 
     pub(crate) fn locate(&self, hash: &Hash) -> Result<Located> {
@@ -112,11 +171,15 @@ impl Objects {
             )
             .optional_located()
             .map_err(|err| sql_err(err, "object read"))?;
-        found.ok_or_else(|| Error::new("object not found").ctx("hash", hash.to_hex()))
+        found.ok_or_else(|| {
+            acvc_domain::coded(&acvc_domain::NOT_FOUND, "object not found")
+                .ctx("hash", hash.to_hex())
+        })
     }
 
     fn read_any(&self, hash: &Hash) -> Result<(u8, Vec<u8>)> {
         let _gate = self.lock_gate()?;
+        let _shared = self.lock.acquire(Mode::Shared)?;
         let located = self.locate(hash)?;
         let (kind, payload) = if located.loc == 0 {
             read_record(&self.log_path(), located.offset, located.len)?
@@ -129,9 +192,13 @@ impl Objects {
 
     fn read_log_only(&self, hash: &Hash) -> Result<(u8, Vec<u8>)> {
         let _gate = self.lock_gate()?;
+        let _shared = self.lock.acquire(Mode::Shared)?;
         let located = self.locate(hash)?;
         if located.loc != 0 {
-            return Err(Error::new("object is packed").ctx("hash", hash.to_hex()));
+            return Err(
+                acvc_domain::coded(&acvc_domain::CONFLICT, "object is packed")
+                    .ctx("hash", hash.to_hex()),
+            );
         }
         let (kind, payload) = read_record(&self.log_path(), located.offset, located.len)?;
         verify(hash, located.kind, kind, &payload)?;
@@ -141,15 +208,26 @@ impl Objects {
 
 fn verify(hash: &Hash, expected_kind: u8, kind: u8, payload: &[u8]) -> Result<()> {
     if kind != expected_kind {
-        return Err(Error::new("object kind mismatch").ctx("hash", hash.to_hex()));
+        return Err(
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "object kind mismatch")
+                .ctx("hash", hash.to_hex()),
+        );
     }
     let actual = match kind {
         0 => Hash::blob(payload),
         1 => Hash::tree(payload),
-        _ => return Err(Error::new("unknown object kind").ctx("kind", kind)),
+        _ => {
+            return Err(
+                acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "unknown object kind")
+                    .ctx("kind", kind),
+            );
+        }
     };
     if actual != *hash {
-        return Err(Error::new("object hash mismatch").ctx("hash", hash.to_hex()));
+        return Err(
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "object hash mismatch")
+                .ctx("hash", hash.to_hex()),
+        );
     }
     Ok(())
 }
@@ -171,7 +249,10 @@ impl ObjectStore for Objects {
     fn get_blob(&self, hash: &Hash) -> Result<Vec<u8>> {
         let (kind, payload) = self.read_any(hash)?;
         if kind != 0 {
-            return Err(Error::new("object is not a blob").ctx("hash", hash.to_hex()));
+            return Err(
+                acvc_domain::coded(&acvc_domain::INVALID_INPUT, "object is not a blob")
+                    .ctx("hash", hash.to_hex()),
+            );
         }
         Ok(payload)
     }
@@ -179,7 +260,10 @@ impl ObjectStore for Objects {
     fn get_tree(&self, hash: &Hash) -> Result<Vec<TreeEntry>> {
         let (kind, payload) = self.read_log_only(hash)?;
         if kind != 1 {
-            return Err(Error::new("object is not a tree").ctx("hash", hash.to_hex()));
+            return Err(
+                acvc_domain::coded(&acvc_domain::INVALID_INPUT, "object is not a tree")
+                    .ctx("hash", hash.to_hex()),
+            );
         }
         acvc_domain::decode_tree(&payload)
     }
@@ -205,7 +289,13 @@ impl ObjectStore for Objects {
         let hash = match kind {
             0 => Hash::blob(bytes),
             1 => Hash::tree(bytes),
-            other => return Err(Error::new("unknown object kind").ctx("kind", other)),
+            other => {
+                return Err(acvc_domain::coded(
+                    &acvc_domain::INTEGRITY_FAILURE,
+                    "unknown object kind",
+                )
+                .ctx("kind", other));
+            }
         };
         self.put_raw(kind, bytes, hash)?;
         Ok(hash)
@@ -230,14 +320,24 @@ impl BlobCache for Objects {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|err| io_err(err, "create cache", parent))?;
         }
-        let tmp = path.with_extension("partial");
+        let tmp = path.with_extension(format!(
+            "partial-{}-{}",
+            std::process::id(),
+            PARTIALS.fetch_add(1, Ordering::Relaxed)
+        ));
         fs::write(&tmp, bytes).map_err(|err| io_err(err, "write cache", &tmp))?;
         let mut perms = fs::metadata(&tmp)
             .map_err(|err| io_err(err, "stat cache", &tmp))?
             .permissions();
         perms.set_readonly(true);
         fs::set_permissions(&tmp, perms).map_err(|err| io_err(err, "chmod cache", &tmp))?;
-        fs::rename(&tmp, &path).map_err(|err| io_err(err, "rename cache", &path))?;
+        if let Err(err) = fs::rename(&tmp, &path) {
+            // Another process cached the same blob first; that copy is as good.
+            let _ = fs::remove_file(&tmp);
+            if !path.is_file() {
+                return Err(io_err(err, "rename cache", &path));
+            }
+        }
         Ok(path)
     }
 }
@@ -245,119 +345,6 @@ impl BlobCache for Objects {
 fn cache_path(acvc: &Path, hash: &Hash) -> PathBuf {
     let hex = hash.to_hex();
     acvc.join("cache").join(&hex[..2]).join(&hex[2..])
-}
-
-fn ensure_header(path: &Path) -> Result<()> {
-    let mut file = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .open(path)
-        .map_err(|err| io_err(err, "open log", path))?;
-    if file
-        .metadata()
-        .map_err(|err| io_err(err, "stat log", path))?
-        .len()
-        == 0
-    {
-        file.write_all(HEADER)
-            .map_err(|err| io_err(err, "write log header", path))?;
-        file.sync_all()
-            .map_err(|err| io_err(err, "sync log", path))?;
-        return Ok(());
-    }
-    let mut magic = [0u8; 8];
-    file.read_exact(&mut magic)
-        .map_err(|err| io_err(err, "read log header", path))?;
-    if &magic != HEADER {
-        return Err(Error::new("bad object log magic").ctx("path", path.display().to_string()));
-    }
-    Ok(())
-}
-
-fn append_record(path: &Path, kind: u8, payload: &[u8]) -> Result<u64> {
-    if payload.len() as u64 > MAX_OBJECT {
-        return Err(Error::new("object exceeds 512MB").ctx("len", payload.len()));
-    }
-    let mut file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(path)
-        .map_err(|err| io_err(err, "append log", path))?;
-    let offset = file
-        .seek(SeekFrom::End(0))
-        .map_err(|err| io_err(err, "seek log", path))?;
-    file.write_all(&[kind])
-        .map_err(|err| io_err(err, "write log", path))?;
-    file.write_all(&(payload.len() as u64).to_le_bytes())
-        .map_err(|err| io_err(err, "write log", path))?;
-    file.write_all(payload)
-        .map_err(|err| io_err(err, "write log", path))?;
-    file.sync_all()
-        .map_err(|err| io_err(err, "sync log", path))?;
-    Ok(offset)
-}
-
-pub(crate) fn read_record(path: &Path, offset: u64, expected_len: u64) -> Result<(u8, Vec<u8>)> {
-    if expected_len > MAX_OBJECT {
-        return Err(Error::new("object exceeds 512MB").ctx("len", expected_len));
-    }
-    let mut file = File::open(path).map_err(|err| io_err(err, "open log", path))?;
-    file.seek(SeekFrom::Start(offset))
-        .map_err(|err| io_err(err, "seek log", path))?;
-    let mut kind = [0u8; 1];
-    file.read_exact(&mut kind)
-        .map_err(|err| io_err(err, "read log", path))?;
-    let mut len_buf = [0u8; 8];
-    file.read_exact(&mut len_buf)
-        .map_err(|err| io_err(err, "read log", path))?;
-    let len = u64::from_le_bytes(len_buf);
-    if len != expected_len {
-        return Err(Error::new("object length mismatch").ctx("path", path.display().to_string()));
-    }
-    let mut payload = vec![0u8; len as usize];
-    file.read_exact(&mut payload)
-        .map_err(|err| io_err(err, "read log", path))?;
-    Ok((kind[0], payload))
-}
-
-fn scan_log(path: &Path, mut pos: u64, db: &Db) -> Result<u64> {
-    let file_len = fs::metadata(path)
-        .map_err(|err| io_err(err, "stat log", path))?
-        .len();
-    let mut file = File::open(path).map_err(|err| io_err(err, "open log", path))?;
-    while pos < file_len {
-        file.seek(SeekFrom::Start(pos))
-            .map_err(|err| io_err(err, "seek log", path))?;
-        let mut kind = [0u8; 1];
-        file.read_exact(&mut kind)
-            .map_err(|err| io_err(err, "scan log", path))?;
-        let mut len_buf = [0u8; 8];
-        file.read_exact(&mut len_buf)
-            .map_err(|err| io_err(err, "scan log", path))?;
-        let len = u64::from_le_bytes(len_buf);
-        if len > MAX_OBJECT || pos + 1 + 8 + len > file_len {
-            return Err(Error::new("truncated object log").ctx("offset", pos));
-        }
-        let mut payload = vec![0u8; len as usize];
-        file.read_exact(&mut payload)
-            .map_err(|err| io_err(err, "scan log", path))?;
-        let hash = match kind[0] {
-            0 => Hash::blob(&payload),
-            1 => Hash::tree(&payload),
-            other => return Err(Error::new("unknown object kind").ctx("kind", other)),
-        };
-        let conn = db.lock()?;
-        conn.execute(
-            "INSERT OR IGNORE INTO objects(hash, offset, len, kind) VALUES (?1, ?2, ?3, ?4)",
-            params![hash.to_hex(), pos as i64, len as i64, kind[0] as i64],
-        )
-        .map_err(|err| sql_err(err, "scan insert"))?;
-        drop(conn);
-        pos += 1 + 8 + len;
-    }
-    Ok(pos)
 }
 
 trait OptionalUnit {

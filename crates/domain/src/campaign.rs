@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use crate::{Error, Result};
+use crate::{INTEGRITY_FAILURE, INVALID_INPUT, Result, coded};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -21,7 +21,7 @@ impl Direction {
         match text {
             "lower" => Ok(Self::Lower),
             "higher" => Ok(Self::Higher),
-            _ => Err(Error::new("unknown metric direction").ctx("direction", text)),
+            _ => Err(coded(&INVALID_INPUT, "unknown metric direction").ctx("direction", text)),
         }
     }
 
@@ -29,7 +29,7 @@ impl Direction {
         match value {
             0 => Ok(Self::Lower),
             1 => Ok(Self::Higher),
-            _ => Err(Error::new("unknown metric direction").ctx("direction", value)),
+            _ => Err(coded(&INTEGRITY_FAILURE, "unknown metric direction").ctx("direction", value)),
         }
     }
 }
@@ -42,7 +42,7 @@ pub struct MetricSpec {
 
 pub fn validate_schema(schema: &[MetricSpec]) -> Result<()> {
     if schema.is_empty() {
-        return Err(Error::new("campaign needs at least one metric"));
+        return Err(coded(&INVALID_INPUT, "campaign needs at least one metric"));
     }
     let mut names = BTreeSet::new();
     for spec in schema {
@@ -51,10 +51,12 @@ pub fn validate_schema(schema: &[MetricSpec]) -> Result<()> {
             || spec.name.contains('=')
             || spec.name.contains(' ')
         {
-            return Err(Error::new("invalid metric name").ctx("metric", spec.name.clone()));
+            return Err(
+                coded(&INVALID_INPUT, "invalid metric name").ctx("metric", spec.name.clone())
+            );
         }
         if !names.insert(spec.name.as_str()) {
-            return Err(Error::new("duplicate metric").ctx("metric", spec.name.clone()));
+            return Err(coded(&INVALID_INPUT, "duplicate metric").ctx("metric", spec.name.clone()));
         }
     }
     Ok(())
@@ -69,6 +71,6 @@ pub fn validate_campaign_name(name: &str) -> Result<()> {
     if ok {
         Ok(())
     } else {
-        Err(Error::new("invalid campaign name").ctx("campaign", name))
+        Err(coded(&INVALID_INPUT, "invalid campaign name").ctx("campaign", name))
     }
 }

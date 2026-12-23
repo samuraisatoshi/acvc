@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 pub fn document() -> (Value, String) {
     let value = json!({
         "tool": "acvc",
-        "read_first": "context",
+        "read_first": "context --view summary",
         "assistant": acvc_text::tr("assistant_pack"),
         "example": acvc_text::tr("guide_example"),
         "commands": [

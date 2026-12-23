@@ -1,5 +1,7 @@
-use acvc_app::{App, CompareReport, FrontierRow, RecallHit, WhyReport};
-use acvc_domain::{Hash, Result};
+use std::time::Instant;
+
+use acvc_app::{App, CloudPoint, CompareReport, FrontierRow, RecallHit, WhyReport};
+use acvc_domain::{Hash, MetricSpec, Result};
 use ratatui::crossterm::event::KeyCode;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,6 +21,7 @@ pub enum Command {
     Reload,
     LoadFrontier(String),
     LoadDetail(Hash),
+    Peek(Hash),
     LoadCompare(Hash, Hash),
     LoadFile {
         left: Hash,
@@ -36,6 +39,9 @@ pub struct Model {
     pub screen: Screen,
     pub campaigns: Vec<String>,
     pub campaign_idx: usize,
+    pub schema: Vec<MetricSpec>,
+    pub cloud: Vec<CloudPoint>,
+    pub axes: (usize, usize),
     pub frontier: Vec<FrontierRow>,
     pub frontier_idx: usize,
     pub detail: Option<WhyReport>,
@@ -51,7 +57,10 @@ pub struct Model {
     pub recall_hits: Vec<RecallHit>,
     pub recall_idx: usize,
     pub typing: bool,
+    pub help: bool,
+    pub scroll: u16,
     pub message: String,
+    pub refreshed: Instant,
 }
 
 impl Model {
@@ -59,7 +68,7 @@ impl Model {
         let mut model = Self::empty();
         model.campaigns = app.campaigns()?;
         if let Some(campaign) = model.campaigns.first().cloned() {
-            model.frontier = app.frontier(&campaign)?;
+            model.open_campaign(app, &campaign)?;
         }
         if !model.frontier.is_empty() {
             model.screen = Screen::Frontier;
@@ -72,6 +81,9 @@ impl Model {
             screen: Screen::Campaigns,
             campaigns: Vec::new(),
             campaign_idx: 0,
+            schema: Vec::new(),
+            cloud: Vec::new(),
+            axes: (0, 1),
             frontier: Vec::new(),
             frontier_idx: 0,
             detail: None,
@@ -87,16 +99,62 @@ impl Model {
             recall_hits: Vec::new(),
             recall_idx: 0,
             typing: false,
+            help: false,
+            scroll: 0,
             message: String::new(),
+            refreshed: Instant::now(),
         }
     }
 
+    pub fn open_campaign(&mut self, app: &App, campaign: &str) -> Result<()> {
+        self.schema = app.schema(campaign)?;
+        self.axes = (0, if self.schema.len() > 1 { 1 } else { 0 });
+        self.frontier = app.frontier(campaign)?;
+        self.cloud = app.cloud(campaign)?;
+        self.frontier_idx = 0;
+        self.detail = match self.frontier.first() {
+            Some(row) => Some(app.why(&row.variant)?),
+            None => None,
+        };
+        self.lineage_idx = 0;
+        self.refreshed = Instant::now();
+        Ok(())
+    }
+
+    /// Re-reads the store and keeps the campaign and hypothesis that were selected.
     pub fn reload(&mut self, app: &App) -> Result<()> {
         let campaign = self.selected_campaign().map(str::to_string);
+        let picked = self.frontier.get(self.frontier_idx).map(|row| row.variant);
         self.campaigns = app.campaigns()?;
-        if let Some(campaign) = campaign {
-            self.frontier = app.frontier(&campaign)?;
+        if campaign.is_none() {
+            if let Some(first) = self.campaigns.first().cloned() {
+                self.campaign_idx = 0;
+                self.open_campaign(app, &first)?;
+                self.screen = Screen::Frontier;
+            }
+            return Ok(());
         }
+        if let Some(campaign) = campaign {
+            if let Some(index) = self.campaigns.iter().position(|name| *name == campaign) {
+                self.campaign_idx = index;
+            }
+            self.schema = app.schema(&campaign)?;
+            self.frontier = app.frontier(&campaign)?;
+            self.cloud = app.cloud(&campaign)?;
+            let last = self.frontier.len().saturating_sub(1);
+            let kept = picked.and_then(|id| self.frontier.iter().position(|row| row.variant == id));
+            self.frontier_idx = kept.unwrap_or(self.frontier_idx.min(last));
+            let following = picked.is_some() && self.detail.as_ref().map(|d| d.variant) == picked;
+            if following && kept.is_none() {
+                self.detail = self.frontier.get(self.frontier_idx).map(|row| app.why(&row.variant)).transpose()?;
+                self.refreshed = Instant::now();
+                return Ok(());
+            }
+        }
+        if let Some(id) = self.detail.as_ref().map(|detail| detail.variant) {
+            self.detail = Some(app.why(&id)?);
+        }
+        self.refreshed = Instant::now();
         Ok(())
     }
 
@@ -104,34 +162,55 @@ impl Model {
         self.campaigns.get(self.campaign_idx).map(String::as_str)
     }
 
+    /// The hypothesis the map highlights.
+    pub fn highlighted(&self) -> Option<Hash> {
+        match self.screen {
+            Screen::Frontier => self.frontier.get(self.frontier_idx).map(|row| row.variant),
+            Screen::Recall => self.recall_hits.get(self.recall_idx).map(|hit| hit.variant),
+            _ => self.detail.as_ref().map(|detail| detail.variant),
+        }
+    }
+
     pub fn on_key(&mut self, key: KeyCode) -> Command {
         if self.typing {
             return self.on_typing(key);
+        }
+        if self.help && matches!(key, KeyCode::Esc | KeyCode::Char('?')) {
+            self.help = false;
+            return Command::None;
         }
         self.message.clear();
         match key {
             KeyCode::Char('q') => Command::Quit,
             KeyCode::Char('g') => Command::Reload,
-            KeyCode::Tab | KeyCode::Right => {
-                self.screen = next_screen(self.screen);
+            KeyCode::Char('?') => {
+                self.help = true;
                 Command::None
             }
-            KeyCode::Left => {
-                self.screen = prev_screen(self.screen);
+            KeyCode::Char('a') => {
+                self.cycle_axes();
                 Command::None
             }
+            KeyCode::Tab | KeyCode::Right => self.jump(next_screen(self.screen)),
+            KeyCode::Left => self.jump(prev_screen(self.screen)),
             KeyCode::Char('1') => self.jump(Screen::Campaigns),
             KeyCode::Char('2') => self.jump(Screen::Frontier),
             KeyCode::Char('3') => self.jump(Screen::Lineage),
             KeyCode::Char('4') => self.jump(Screen::Detail),
             KeyCode::Char('5') => self.jump(Screen::Diff),
             KeyCode::Char('6') => self.jump(Screen::Recall),
-            KeyCode::Char('j') | KeyCode::Down => {
-                self.move_selection(1);
+            KeyCode::Char('j') | KeyCode::Down => self.step(1),
+            KeyCode::Char('k') | KeyCode::Up => self.step(-1),
+            KeyCode::PageDown => {
+                self.scroll = self.scroll.saturating_add(10);
                 Command::None
             }
-            KeyCode::Char('k') | KeyCode::Up => {
-                self.move_selection(-1);
+            KeyCode::PageUp => {
+                self.scroll = self.scroll.saturating_sub(10);
+                Command::None
+            }
+            KeyCode::Home => {
+                self.scroll = 0;
                 Command::None
             }
             KeyCode::Char('/') => {
@@ -147,7 +226,28 @@ impl Model {
 
     fn jump(&mut self, screen: Screen) -> Command {
         self.screen = screen;
+        self.scroll = 0;
         Command::None
+    }
+
+    fn step(&mut self, delta: isize) -> Command {
+        self.move_selection(delta);
+        match self.screen {
+            Screen::Frontier | Screen::Recall => self.highlighted().map_or(Command::None, Command::Peek),
+            _ => Command::None,
+        }
+    }
+
+    fn cycle_axes(&mut self) {
+        let count = self.schema.len();
+        if count < 2 {
+            return;
+        }
+        let pairs: Vec<(usize, usize)> = (0..count)
+            .flat_map(|x| (0..count).filter(move |y| *y != x).map(move |y| (x, y)))
+            .collect();
+        let at = pairs.iter().position(|pair| *pair == self.axes).unwrap_or(0);
+        self.axes = pairs[(at + 1) % pairs.len()];
     }
 
     fn on_typing(&mut self, key: KeyCode) -> Command {
@@ -288,6 +388,9 @@ impl Model {
     }
 
     fn claim_of(&self, id: &Hash) -> String {
+        if let Some(point) = self.cloud.iter().find(|point| point.variant == *id) {
+            return point.claim.clone();
+        }
         if let Some(row) = self.frontier.iter().find(|row| row.variant == *id) {
             return row.claim.clone();
         }
@@ -340,40 +443,5 @@ fn prev_screen(screen: Screen) -> Screen {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn quit_and_move_selection() {
-        let mut model = Model::empty();
-        model.campaigns = vec!["one".into(), "two".into()];
-        assert_eq!(model.on_key(KeyCode::Char('q')), Command::Quit);
-        model.on_key(KeyCode::Char('j'));
-        assert_eq!(model.campaign_idx, 1);
-        model.on_key(KeyCode::Char('j'));
-        assert_eq!(model.campaign_idx, 1);
-        model.on_key(KeyCode::Char('k'));
-        assert_eq!(model.campaign_idx, 0);
-    }
-
-    #[test]
-    fn diff_mark_names_the_premise() {
-        acvc_text::install(acvc_text::Lang::PtBr);
-        let mut model = Model::empty();
-        model.screen = Screen::Frontier;
-        model.frontier = vec![FrontierRow {
-            variant: Hash::parse(
-                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            )
-            .unwrap(),
-            claim: "frase humana".into(),
-            metrics: Default::default(),
-        }];
-        assert_eq!(model.on_key(KeyCode::Char('d')), Command::None);
-        assert_eq!(model.message, "Primeira: frase humana. Aperte d na outra.");
-        model.typing = true;
-        model.campaigns.clear();
-        model.on_key(KeyCode::Enter);
-        assert_eq!(model.message, "Escolha uma campanha.");
-    }
-}
+#[path = "model_tests.rs"]
+mod tests;

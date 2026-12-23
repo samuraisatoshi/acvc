@@ -1,12 +1,11 @@
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use acvc_app::{RecordRequest, SeedRequest};
 use acvc_cli::init_at;
-use acvc_domain::{Direction, EdgeKind, MetricSpec, ScoreRelation};
+use acvc_domain::{Direction, EdgeKind, IdemKey, MetricSpec, ScoreRelation};
 
 fn scratch(name: &str) -> PathBuf {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -69,15 +68,12 @@ fn agent_loop_scores_variants_without_rewriting_siblings() {
     app.materialize(&seeded.variant, &workspace).unwrap();
 
     let one = workspace.join("a/one.txt");
-    let mut perms = fs::metadata(&one).unwrap().permissions();
-    perms.set_mode(0o000);
-    fs::set_permissions(&one, perms.clone()).unwrap();
+    set_unix_mode(&one, 0o000);
     let clean = app.status(&workspace).unwrap();
     assert_eq!(clean.hashed, 0);
     assert!(clean.dirty.is_empty());
     assert_eq!(clean.clean, 2);
-    perms.set_mode(0o644);
-    fs::set_permissions(&one, perms).unwrap();
+    set_unix_mode(&one, 0o644);
 
     fs::write(&one, "one-v1").unwrap();
     let dirty = app.status(&workspace).unwrap();
@@ -95,13 +91,23 @@ fn agent_loop_scores_variants_without_rewriting_siblings() {
         .unwrap()
         .hash;
     assert_eq!(new_sibling, sibling);
-    app.score(&faster.variant, &scores(10.0, 40.0)).unwrap();
+    app.score(
+        &faster.variant,
+        &IdemKey::parse("k1").unwrap(),
+        &scores(10.0, 40.0),
+    )
+    .unwrap();
 
     fs::write(&one, "one-v2").unwrap();
     let slower = record(&app, &workspace, "slower cache");
     assert_eq!(slower.hashed, 1);
     assert_eq!(slower.reused, 1);
-    app.score(&slower.variant, &scores(10.0, 50.0)).unwrap();
+    app.score(
+        &slower.variant,
+        &IdemKey::parse("k2").unwrap(),
+        &scores(10.0, 50.0),
+    )
+    .unwrap();
 
     let frontier = app.frontier("search").unwrap();
     assert_eq!(frontier.len(), 1);
@@ -130,7 +136,7 @@ fn agent_loop_scores_variants_without_rewriting_siblings() {
             .any(|path| path == "a/one.txt")
     );
 
-    app.promote_dest(&faster.variant, &promoted).unwrap();
+    app.promote_dest(&faster.variant, &promoted, None).unwrap();
     assert_eq!(
         fs::read_to_string(promoted.join("a/one.txt")).unwrap(),
         "one-v1"
@@ -143,7 +149,7 @@ fn agent_loop_scores_variants_without_rewriting_siblings() {
             .unwrap()
             .success()
     );
-    app.promote_git(&faster.variant, &git_dest).unwrap();
+    app.promote_git(&faster.variant, &git_dest, None).unwrap();
     let log = Command::new("git")
         .arg("-C")
         .arg(&git_dest)
@@ -203,9 +209,12 @@ fn incomparable_trials_of_one_hypothesis_both_stay_on_the_frontier() {
         })
         .unwrap();
     let id = seeded.variant;
-    app.score(&id, &scores(10.0, 10.0)).unwrap();
-    app.score(&id, &scores(1.0, 1.0)).unwrap();
-    app.score(&id, &scores(0.0, 20.0)).unwrap();
+    app.score(&id, &IdemKey::parse("k3").unwrap(), &scores(10.0, 10.0))
+        .unwrap();
+    app.score(&id, &IdemKey::parse("k4").unwrap(), &scores(1.0, 1.0))
+        .unwrap();
+    app.score(&id, &IdemKey::parse("k5").unwrap(), &scores(0.0, 20.0))
+        .unwrap();
     assert_eq!(app.resolve(&id.to_string()).unwrap(), id);
     let rows = app.frontier("trade").unwrap();
     let mine: Vec<_> = rows.iter().filter(|row| row.variant == id).collect();
@@ -258,8 +267,10 @@ fn domination_leaves_the_motive_unrecorded() {
     better.insert("tests_passed".into(), 2.0);
     let mut worse = BTreeMap::new();
     worse.insert("tests_passed".into(), 1.0);
-    app.score(&seeded.variant, &better).unwrap();
-    app.score(&child.variant, &worse).unwrap();
+    app.score(&seeded.variant, &IdemKey::parse("k6").unwrap(), &better)
+        .unwrap();
+    app.score(&child.variant, &IdemKey::parse("k7").unwrap(), &worse)
+        .unwrap();
     let reading = app.why(&child.variant).unwrap();
     assert!(reading.rejection.is_none());
     assert!(!reading.on_frontier);
@@ -308,3 +319,14 @@ fn scores(tests_passed: f64, latency_ms: f64) -> BTreeMap<String, f64> {
         ("latency_ms".into(), latency_ms),
     ])
 }
+
+#[cfg(unix)]
+fn set_unix_mode(path: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    let mut perms = fs::metadata(path).unwrap().permissions();
+    perms.set_mode(mode);
+    fs::set_permissions(path, perms).unwrap();
+}
+
+#[cfg(not(unix))]
+fn set_unix_mode(_path: &Path, _mode: u32) {}

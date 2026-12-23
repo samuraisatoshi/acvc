@@ -6,7 +6,7 @@ ACVC (Agent Code Variant Control) is where a coding agent keeps the attempts tha
 
 An agent tries many versions of the same change. Putting every failed try in Git fills the repository, and the next agent gets lost in that history. ACVC records each attempt as a hypothesis: the idea, the files, and the measurement. You see which attempts still compete. Git receives one tree, the one you approve.
 
-`acvc promote` copies that approved tree into a Git checkout that already exists. The other attempts stay in `.acvc`. ACVC does not merge branches and does not replace Git history.
+`acvc promote --dest` materializes that approved tree in a directory. `--git` requires a Git worktree, materializes and stages the files, and creates a commit. The other attempts stay in `.acvc`. Neither mode merges branches, clears the destination, or removes paths absent from the hypothesis.
 
 A person uses the same record. Researchers, developers, and software engineers compare approaches with the same commands. Read them with `--format text`, `acvc tui`, or `acvc web`. An agent calls the CLI or the MCP server `acvc mcp`.
 
@@ -20,18 +20,36 @@ The rule for which attempts still compete was checked with TLC. The model, the r
 - A **campaign** is one question, and the numbers you will use to compare attempts.
 - A **measurement** is those numbers written down for one attempt. The commands call that a trial, or a score.
 - The **frontier** is the attempts nobody has beaten on every number. Two attempts can both stay.
-- **Promote** copies the attempt you approve into a Git checkout that already exists. The other attempts stay out of Git.
+- **Promote** materializes the approved attempt with `--dest`; `--git` also creates a commit in an existing Git worktree. The other attempts stay out of Git.
 
 ## Install
 
-Build the `acvc` binary from this repository:
+With Homebrew on macOS or Linux:
+
+```bash
+brew tap samuraisatoshi/tap
+brew install samuraisatoshi/tap/acvc
+```
+
+The formula installs the verified binary of the newest stable release. Release candidates never reach the tap.
+
+With Scoop on Windows:
+
+```powershell
+scoop bucket add samuraisatoshi https://github.com/samuraisatoshi/scoop-bucket
+scoop install samuraisatoshi/acvc
+```
+
+The manifest installs the verified Windows zip of the newest stable release, and `scoop update acvc` follows later releases. Release candidates never reach the bucket.
+
+Or build the `acvc` binary from this repository:
 
 ```bash
 cargo build --release -p acvc-cli
 install -m 755 target/release/acvc ~/.local/bin/acvc
 ```
 
-Release archives, when published, are Linux x86_64 and macOS Apple Silicon. Each archive contains the binary and `LICENSE`.
+Release archives, when published, are Linux x86_64, Linux arm64, macOS Apple Silicon and macOS x86_64 (`.tar.gz`), plus Windows x86_64 (`.zip`). Each archive contains the binary and `LICENSE`. `SHA256SUMS` lists every archive; verify a download with `sha256sum -c SHA256SUMS`.
 
 The default output is JSON. Add `--format text` when you want sentences. Human sentences follow the computer locale (`LC_ALL`, then `LC_MESSAGES`, then `LANG`). English is the fallback. These four JSON status values do not change with language: `on_frontier`, `superseded`, `rejected`, `unmeasured`.
 
@@ -53,6 +71,14 @@ The default is JSON. `lang` is the locale (`en-US` when the language is missing 
 
 Work goes through the same binary. `seed`, `record`, `score`, `frontier`, `why`, `recall`, `compare`, `reject`, and `promote` are the verbs. Do not open `.acvc/graph.sqlite`, the log, or the pack. In JSON, read the field `status`. The four values stay `on_frontier`, `superseded`, `rejected`, and `unmeasured`. The translated sentence is for a person.
 
+Keep `.acvc/` on a local disk. A store on a network folder, or in a Dropbox, OneDrive, iCloud Drive, or similar synced folder, makes every command add a `warnings` item with `code` `shared_folder`; a list result keeps its shape and the warning goes to stderr. Processes on one machine take a file lock on the object log and wait a bounded time, then fail with `store_busy`. An object log from 0.1.2 is upgraded on first write and 0.1.2 then refuses the store, so do not mix 0.1.2 and newer binaries on one store.
+
+An agent reads the campaign with `acvc context --view summary` (the MCP `context` tool answers that way by default): the frontier, the dead ends with their reasons, what still lacks a number, and `next`. It costs under 3 KB at 30 hypotheses where the full map costs 19 KB, and it stays bounded as the campaign grows. `--view tree` is one table of every hypothesis with its parent and who beat it; `--view full` is the whole map. Ids are short (12 hex or more, always resolvable); `--ids full` gives 64 hex. A table declares its `cols` once and sends one array per row; `n` is its true length and `omitted` the rows cut by `--limit`.
+
+Every write (`record`, `score`, `reject`) answers with `status`, and with `next`: the one call that moves the campaign forward, for example `{"do":"score","variant":ID,"metrics":[...]}` or `{"do":"record","parent":ID}`. `score` also says `entered` (the frontier now holds this hypothesis) and `beat` (the ids it pushed off the frontier). Follow `next` instead of reading the campaign again; a replayed `score` reports no change.
+
+`score --from-trace FILE` (or `-` for stdin) reads a `tlcrs.trace.v1` file written by `tlc-rs --tlcrs-trace-json=FILE` and derives `violations` (0 or 1), `proof` (0 or 1), `dead_actions` and `states`; it keeps the ones the campaign declares and may be combined with `--metric` for the rest. Without `--key` the key is `tlc:` plus a hash of the verdict, so reading the same result twice is a `duplicate`. A run that did not decide the claim (`CONFIG_ERROR`, `SYNTAX_OR_SEMA_ERROR`) is refused with `context.field`. ACVC never runs tlc-rs.
+
 ### MCP
 
 `acvc mcp` speaks MCP on stdio. It does not open the store. Each tool starts the `acvc` binary again and returns that process's output.
@@ -68,7 +94,17 @@ Work goes through the same binary. `seed`, `record`, `score`, `frontier`, `why`,
 }
 ```
 
-Call the tool `assistant` first, with an optional argument `part`. The other tools are the CLI verbs. Pass `repo` when the campaign is not in the server's current directory. A page, a TUI, or an editor that wants the data calls this executable. It does not reimplement the graph.
+Call the tool `assistant` first, with an optional argument `part`. The other tools are the CLI verbs. Pass `repo` when the campaign is not in the server's current directory. `tui`, `web`, `serve`, `obsidian` and `mcp` are for a person: they are not listed and they refuse under MCP. Every input schema is closed. An unknown field, a wrong type, a value outside the choices or a missing required argument fails with `invalid_arguments` and `context.field`; the error never carries command-line parser text. A result comes as text and as `structuredContent` (an array is wrapped as `{"items": [...]}`), the read tools publish an `outputSchema`, and every tool carries `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`.
+
+The server also offers the prompt `research_loop` (`prompts/list`, `prompts/get`, optional argument `campaign`). A runner can list it as a ready command. Its text is the `como-usar` and `boas-praticas` documents of `acvc assistant`, in the language of the computer, so there is no second copy to keep.
+
+#### Be told when the frontier moves
+
+The frontier of each campaign is the MCP resource `acvc://campaign/<name>/frontier` (`resources/list`, `resources/read`). It uses the repository found from the server's folder. An agent that waits for other agents calls `resources/subscribe` once. The server then sends `notifications/resources/updated` within 2 seconds of a change in that frontier, and sends nothing when a write leaves the frontier as it was. The server looks at the store folder twice a second and reads the frontier again only when a file changed. The notice is a hint, not data: read the resource, or call `frontier`, for the truth. `resources/unsubscribe` stops it. The canonical operational contract is also exposed as the MCP resources `acvc://contract` and `acvc://contract/<part>` (`resources/list`, `resources/templates/list`, `resources/read`).
+
+#### Set up a runner
+
+`acvc setup claude-code`, `acvc setup opencode` and `acvc setup antigravity` write the entry into the project (`.mcp.json`, `opencode.json`, `.agents/plugins/acvc/mcp_config.json` with `plugin.json`). First they start the command (`--command`, default `acvc` on `PATH`) and ask for its tools and the `research_loop` prompt; they write only if the server answers. Other entries and keys stay. A file that is not plain JSON (comments, trailing commas), or that nests OpenCode servers under `mcp.servers`, is refused and not touched. `--dry-run` shows the file and writes nothing. Output keys are written sorted. A person runs `setup`; it is not an MCP tool. A page, a TUI, or an editor that wants the data calls this executable. It does not reimplement the graph.
 
 ## One campaign
 
@@ -95,11 +131,13 @@ acvc --format text reject --variant <id> --reason "the series diverges at the en
 
 If an attempt dropped off and you did not reject it, the reading names who won and says the reason was not written down.
 
-`promote` copies the attempt you approve into a Git checkout that already exists. That is the commit you were keeping the experiments out of. The other attempts stay in `.acvc`.
+`promote --dest` materializes the attempt you approve in a directory. `promote --git` does the same in an existing Git worktree, stages the files, and creates the commit you were keeping the experiments out of. Neither mode removes destination paths that are absent from the hypothesis. The other attempts stay in `.acvc`.
 
 ```bash
 acvc --format text promote --variant <id> --git <checkout>
 ```
+
+`promote` refuses a hypothesis that is not on the frontier, in both modes. The error `not_on_frontier` names its status and lists up to 20 frontier ids, and nothing is written. A person can override it with `--force --reason "<why>"`; the reason is mandatory and is kept with the status that was overridden (`why` shows it). The environment variable `ACVC_FORCE_PROMOTE` is the policy: `deny` (the default), `tty` (only with a terminal on stdin) or `allow`; a refused override fails with `force_denied`. The MCP `promote` has no force. Promoting the same hypothesis to the same destination again returns `already_promoted` and writes nothing; if a run stopped halfway, the next `promote` finishes it without a second commit. `why` accepts several ids.
 
 Ask `frontier` (who still competes), `why` (one attempt), `compare` (two attempts), and `recall` (find an attempt by the sentence you wrote). Do not open `.acvc/graph.sqlite`, the log, or the pack.
 
@@ -109,17 +147,17 @@ Ask `frontier` (who still competes), `why` (one attempt), `compare` (two attempt
 
 container-use creates an environment: a Dagger container, a worktree, and a branch. Commands run in that container. File changes land on that branch. Operation history and container state are stored as Git notes. You inspect with `container-use log`, `diff`, and `checkout`, then accept the work with `merge` (keep the environment commits) or `apply` (stage the diff and write your own commit). A failed environment can be deleted. Several agents can run at once because each one has its own container and branch.
 
-ACVC starts with one question and one first version of the files (`seed`): what you believe, what you are assuming, what you hope to get, and the files. Later versions are `record`. The edge says what kind of step it was: `mutate` changes the files, `revert` goes back to an earlier idea, `revise_premise` changes the belief itself, `synthesize` combines two or more attempts. You then write the numbers. Git receives files only when you `promote` the attempt you approve.
+ACVC starts with one question and one first version of the files (`seed`): what you believe, what you are assuming, what you hope to get, and the files. Later versions are `record`. The edge says what kind of step it was: `mutate` changes the files, `revert` goes back to an earlier idea, `revise_premise` changes the belief itself, `synthesize` combines two or more attempts. You then write the numbers. Git receives a commit only when you run `promote --git` for the attempt you approve.
 
 ### Comparison
 
 | Question | ACVC | container-use |
 | --- | --- | --- |
 | What is one attempt? | One version of the files, the sentence that says what you believe, and how it relates to the previous version | An environment: a container plus a Git branch |
-| Where do the other attempts live? | In `.acvc`, until you copy the one you approve into a Git checkout | On environment branches, with commits and Git notes |
+| Where do the other attempts live? | In `.acvc`; only the approved one is materialized with `--dest` or committed with `--git` | On environment branches, with commits and Git notes |
 | What do you learn from history? | Which measurements still compete, and the reason you wrote when you decided an attempt was finished | Which commands ran, and the diff of that branch |
 | How do you discard? | `reject` with a reason, or leave the attempt off the list of what still competes | Delete the environment |
-| How does the chosen work enter your branch? | `promote --git` copies those files into a checkout that already exists | `merge` keeps the environment commits, or `apply` stages the diff |
+| How does the chosen work enter your branch? | `promote --git` materializes and stages those files in an existing worktree, then creates a commit | `merge` keeps the environment commits, or `apply` stages the diff |
 | What runs the code? | You do. ACVC stores the tree and the numbers you report | The agent runs commands inside the container |
 | What isolates the run? | Nothing. The workspace is a directory you already have | The container and the worktree |
 | Who it fits | A researcher or an engineer comparing measured approaches, with or without an agent | Agents working in parallel who must not touch your checkout |
@@ -136,9 +174,7 @@ Need both. An agent can try things inside a container-use environment. The attem
 
 ## License
 
-Use, study, and modification for research are allowed when the result is not a commercial product. Commercial use is not granted. That includes freeware, freemium, and research whose purpose is to produce commercial software. Those uses need written authorization from Samuraisatoshi. See `LICENSE`.
-
-The third case below is a commercial SaaS question. Running it as a real product requires that written authorization. The commands themselves are the same.
+ACVC is released under the BSD 3-Clause License. You may use, study, modify, and distribute it, including for commercial purposes, when you keep the copyright notice, the list of conditions, and the disclaimer. See `LICENSE`.
 
 ## Case A. A mathematical problem
 
@@ -178,10 +214,14 @@ Call that id `<simpson>`. Edit again and record a series expansion. Call it `<se
 Score each attempt with both metrics. These numbers are the story, not a real run:
 
 ```bash
-acvc --format text score --variant <trapezoid> --metric residual=1.4e-3 --metric evaluations=400
-acvc --format text score --variant <simpson> --metric residual=2.1e-8 --metric evaluations=80
-acvc --format text score --variant <series> --metric residual=4.0e-10 --metric evaluations=360
+acvc --format text score --key trapezoid-1 --variant <trapezoid> --metric residual=1.4e-3 --metric evaluations=400
+acvc --format text score --key simpson-1 --variant <simpson> --metric residual=2.1e-8 --metric evaluations=80
+acvc --format text score --key series-1 --variant <series> --metric residual=4.0e-10 --metric evaluations=360
 ```
+
+Every `score` carries a `--key` of your choosing (1 to 128 characters from `A-Za-z0-9._:-`). One key stands for one attempt: if a call times out, send it again with the same key and the same numbers. The answer says `duplicate: true` and nothing new is written. The same key with other numbers fails with `idempotency_conflict`.
+
+A store written by 0.1.2 may hold a trial scored as `-0.0`, whose id no longer matched its numbers. The next read of that variant repairs it on its own, with no command to run. The trial keeps its numbers and its time. If another trial already holds the repaired id and is identical, the two become one. A trial that fails the check for any other reason is never touched and still fails with `integrity_failure`.
 
 Simpson beats the trapezoid rule on both numbers, so the trapezoid attempt drops off the list of what still competes. Simpson and the series both stay: Simpson uses fewer evaluations, the series has the smaller error. Neither one wins on both numbers.
 
@@ -264,9 +304,9 @@ acvc --format text record \
 Call the three ids `<homography>`, `<mesh>`, and `<blend>`.
 
 ```bash
-acvc --format text score --variant <homography> --metric seam=0.42 --metric runtime_ms=80 --metric coverage=0.71
-acvc --format text score --variant <mesh> --metric seam=0.18 --metric runtime_ms=640 --metric coverage=0.93
-acvc --format text score --variant <blend> --metric seam=0.07 --metric runtime_ms=710 --metric coverage=0.93
+acvc --format text score --key homography-1 --variant <homography> --metric seam=0.42 --metric runtime_ms=80 --metric coverage=0.71
+acvc --format text score --key mesh-1 --variant <mesh> --metric seam=0.18 --metric runtime_ms=640 --metric coverage=0.93
+acvc --format text score --key blend-1 --variant <blend> --metric seam=0.07 --metric runtime_ms=710 --metric coverage=0.93
 ```
 
 All three can stay on the list of what still competes. Homography is the fastest and the least accurate. The mesh covers more and costs time. The blend has the cleanest seam, the same coverage as the mesh, and a higher runtime, so it does not erase the mesh: the mesh is still faster. Read that before you pick which files go to Git.
@@ -287,8 +327,6 @@ acvc --format text promote --variant <blend> --git .
 ## Case C. SQL or a document store for a restaurant SaaS
 
 You are choosing the database behind ticket sales. The HTTP API and the tests stay the same. SQL and a document store are two later attempts at that one question. A campaign has one first version, not two.
-
-This comparison is about a commercial product. Using ACVC to build that product needs written authorization from the author. See `LICENSE`.
 
 The metrics are the tail latency, lost writes during a partition, and the monthly bill. Lower is better on all three.
 
@@ -347,8 +385,8 @@ acvc --format text record \
 Score both stores. Neither number set dominates the other: PostgreSQL loses no writes and costs more; the document store is faster and cheaper and loses writes.
 
 ```bash
-acvc --format text score --variant <postgres> --metric p95_ms=48 --metric lost_writes=0 --metric monthly_usd=220
-acvc --format text score --variant <document> --metric p95_ms=19 --metric lost_writes=3 --metric monthly_usd=90
+acvc --format text score --key postgres-1 --variant <postgres> --metric p95_ms=48 --metric lost_writes=0 --metric monthly_usd=220
+acvc --format text score --key document-1 --variant <document> --metric p95_ms=19 --metric lost_writes=3 --metric monthly_usd=90
 acvc --format text frontier --campaign orders
 acvc --format text compare <postgres> <document>
 ```

@@ -16,13 +16,13 @@ acvc seed --repo . --campaign anazitisi --path ./ypothesi --premise "η cache χ
 
 ```text
 acvc record --repo . --workspace ./ypothesi --parent PROTHEMA --premise "το ευρετήριο είναι δέντρο" --assumption "τα κλειδιά είναι ταξινομημένα" --intent "συντομότερη αναζήτηση" --agent researcher --edge mutate
-acvc score --repo . --variant PROTHEMA --metric tests_passed=16 --metric latency_ms=4
+acvc score --repo . --key first-run --variant PROTHEMA --metric tests_passed=16 --metric latency_ms=4
 ```
 
 ## Να δείτε τι ακόμη συναγωνίζεται
 
 ```text
-acvc context --repo . --campaign anazitisi
+acvc context --repo . --campaign anazitisi --view summary
 acvc frontier --repo . --campaign anazitisi
 acvc why --repo . PROTHEMA
 acvc recall --repo . --campaign anazitisi --query "δέντρο"
@@ -34,12 +34,12 @@ acvc compare --repo . PROTHEMA_A PROTHEMA_B
 ## Δύο μετρήσεις της ίδιας υπόθεσης
 
 ```text
-acvc score --repo . --variant PROTHEMA --metric tests_passed=10 --metric latency_ms=10
-acvc score --repo . --variant PROTHEMA --metric tests_passed=1 --metric latency_ms=1
-acvc score --repo . --variant PROTHEMA --metric tests_passed=0 --metric latency_ms=20
+acvc score --repo . --key try-1 --variant PROTHEMA --metric tests_passed=10 --metric latency_ms=10
+acvc score --repo . --key try-2 --variant PROTHEMA --metric tests_passed=1 --metric latency_ms=1
+acvc score --repo . --key try-3 --variant PROTHEMA --metric tests_passed=0 --metric latency_ms=20
 ```
 
-Οι δύο πρώτες είναι ασύγκριτες και μένουν στο σύνορο. Η τρίτη είναι χειρότερη και στα δύο μέτρα, φεύγει από το σύνορο και μένει στο `why`.
+Οι δύο πρώτες είναι ασύγκριτες και μένουν στο σύνορο. Η τρίτη είναι χειρότερη και στα δύο μέτρα, φεύγει από το σύνορο και μένει στο `why`. Κάθε μέτρηση έχει δικό της κλειδί. Η επανάληψη μιας κλήσης με το ίδιο κλειδί και τους ίδιους αριθμούς δεν καταγράφει τίποτα νέο.
 
 ## Σκόπιμο κλείσιμο
 

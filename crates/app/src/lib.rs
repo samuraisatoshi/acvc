@@ -2,8 +2,11 @@
 
 #![forbid(unsafe_code)]
 
+mod cloud;
 mod context;
+mod effect;
 mod exchange;
+mod ids;
 mod materialize;
 mod pack;
 mod pathutil;
@@ -21,10 +24,12 @@ use std::sync::Arc;
 
 use acvc_domain::{
     BlobCache, CampaignStore, CheckoutWrite, Clock, DirectoryScan, GitPort, IndexIo, MarkerIo,
-    ObjectStore, RecallStore, SpendStore, TrialStore, VariantStore, WorkspaceRegistry,
+    ObjectStore, PromotionStore, RecallStore, SpendStore, TrialStore, VariantStore,
+    WorkspaceRegistry,
 };
 
 pub use context::{ContextNode, ContextReport};
+pub use effect::{Effect, Next, Standing};
 pub use exchange::{AcceptReport, ObjectBytes, Offer};
 pub use record::RecordRequest;
 pub use reports::*;
@@ -37,6 +42,7 @@ pub struct Ports {
     pub campaigns: Arc<dyn CampaignStore>,
     pub variants: Arc<dyn VariantStore>,
     pub trials: Arc<dyn TrialStore>,
+    pub promotions: Arc<dyn PromotionStore>,
     pub spends: Arc<dyn SpendStore>,
     pub recall: Arc<dyn RecallStore>,
     pub workspaces: Arc<dyn WorkspaceRegistry>,
@@ -62,10 +68,8 @@ impl App {
     }
 
     pub(crate) fn repo_string(&self) -> acvc_domain::Result<String> {
-        self.ports
-            .repo
-            .to_str()
-            .map(str::to_string)
-            .ok_or_else(|| acvc_domain::Error::new("repo path is not utf-8"))
+        self.ports.repo.to_str().map(str::to_string).ok_or_else(|| {
+            acvc_domain::coded(&acvc_domain::INVALID_INPUT, "repo path is not utf-8")
+        })
     }
 }

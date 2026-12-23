@@ -6,7 +6,7 @@ O ACVC (Agent Code Variant Control) é o lugar em que um agente de código guard
 
 Um agente testa muitas versões da mesma mudança. Colocar cada tentativa que falhou no Git enche o repositório, e o agente seguinte se perde nesse histórico. O ACVC registra cada tentativa como uma hipótese: a ideia, os arquivos e a medição. Você vê quais tentativas ainda competem. O Git recebe uma árvore, a que você aprova.
 
-`acvc promote` copia essa árvore aprovada para um checkout Git que já existe. As outras tentativas ficam em `.acvc`. O ACVC não faz merge de branches e não substitui o histórico do Git.
+`acvc promote --dest` materializa essa árvore aprovada numa pasta. `--git` exige uma worktree Git, materializa e adiciona os arquivos e cria um commit. As outras tentativas ficam em `.acvc`. Nenhum modo faz merge, limpa o destino ou remove caminhos ausentes da hipótese.
 
 Uma pessoa usa o mesmo registro. Pesquisadores, desenvolvedores e engenheiros de software comparam abordagens com os mesmos comandos. A leitura é `--format text`, `acvc tui` ou `acvc web`. Um agente chama a CLI ou o servidor MCP `acvc mcp`.
 
@@ -20,18 +20,36 @@ A regra de quais tentativas ainda competem foi conferida com o TLC. O modelo, a 
 - Uma **campanha** é uma pergunta, e os números com que você vai comparar as tentativas.
 - Uma **medição** são esses números escritos para uma tentativa. Os comandos chamam isso de ensaio, ou de score.
 - A **fronteira** são as tentativas que ninguém superou em todos os números. Duas tentativas podem continuar as duas.
-- **Promote** copia a tentativa que você aprova para um checkout Git que já existe. As outras ficam fora do Git.
+- **Promote** materializa a tentativa aprovada com `--dest`; `--git` também cria um commit numa worktree Git existente. As outras ficam fora do Git.
 
 ## Instalar
 
-Gere o binário `acvc` a partir deste repositório:
+Com Homebrew no macOS ou no Linux:
+
+```bash
+brew tap samuraisatoshi/tap
+brew install samuraisatoshi/tap/acvc
+```
+
+A fórmula instala o binário verificado da release estável mais nova. Release candidates nunca chegam ao tap.
+
+Com Scoop no Windows:
+
+```powershell
+scoop bucket add samuraisatoshi https://github.com/samuraisatoshi/scoop-bucket
+scoop install samuraisatoshi/acvc
+```
+
+O manifesto instala o zip verificado do Windows da release estável mais nova, e `scoop update acvc` acompanha as próximas releases. Release candidates nunca chegam ao bucket.
+
+Ou gere o binário `acvc` a partir deste repositório:
 
 ```bash
 cargo build --release -p acvc-cli
 install -m 755 target/release/acvc ~/.local/bin/acvc
 ```
 
-Os arquivos de release, quando publicados, são Linux x86_64 e macOS Apple Silicon. Cada arquivo traz o binário e o `LICENSE`.
+Os arquivos de release, quando publicados, são Linux x86_64, Linux arm64, macOS Apple Silicon e macOS x86_64 (`.tar.gz`), mais Windows x86_64 (`.zip`). Cada arquivo traz o binário e o `LICENSE`. O `SHA256SUMS` lista todos os arquivos; confira um download com `sha256sum -c SHA256SUMS`.
 
 A saída padrão é JSON. Use `--format text` quando quiser frases. As frases seguem o idioma do computador (`LC_ALL`, depois `LC_MESSAGES`, depois `LANG`). O inglês é o recurso quando o idioma não é identificado. Estes quatro valores de status no JSON não dependem do idioma: `on_frontier`, `superseded`, `rejected`, `unmeasured`.
 
@@ -53,6 +71,14 @@ O padrão é JSON. `lang` é o idioma (`en-US` quando a língua falta ou é desc
 
 O trabalho passa pelo mesmo binário. `seed`, `record`, `score`, `frontier`, `why`, `recall`, `compare`, `reject` e `promote` são os verbos. Não abra `.acvc/graph.sqlite`, o log nem o pack. No JSON, leia o campo `status`. Os quatro valores continuam `on_frontier`, `superseded`, `rejected` e `unmeasured`. A frase traduzida é para uma pessoa.
 
+Mantenha `.acvc/` em disco local. Um store em pasta de rede, ou em Dropbox, OneDrive, iCloud Drive ou pasta sincronizada parecida, faz todo comando acrescentar um item em `warnings` com `code` `shared_folder`; resultado em lista mantém o formato e o aviso vai para stderr. Processos na mesma máquina tomam uma trava de arquivo no log de objetos e esperam um tempo limitado, depois falham com `store_busy`. O log de objetos da 0.1.2 é atualizado na primeira escrita e a 0.1.2 passa a recusar o store; não misture a 0.1.2 com binários novos no mesmo store.
+
+Um agente lê a campanha com `acvc context --view summary` (a ferramenta `context` do MCP responde assim por padrão): a fronteira, os becos sem saída com o motivo, o que ainda falta medir e `next`. Custa menos de 3 KB com 30 hipóteses, onde o mapa completo custa 19 KB, e continua limitado conforme a campanha cresce. `--view tree` é uma tabela com todas as hipóteses, o pai e quem a superou; `--view full` é o mapa inteiro. Os ids são curtos (12 hex ou mais, sempre resolvíveis); `--ids full` dá 64 hex. Uma tabela declara `cols` uma vez e manda um array por linha; `n` é o tamanho real e `omitted` as linhas cortadas por `--limit`.
+
+Toda escrita (`record`, `score`, `reject`) responde com `status` e com `next`: a única chamada que faz a campanha avançar, por exemplo `{"do":"score","variant":ID,"metrics":[...]}` ou `{"do":"record","parent":ID}`. O `score` diz também `entered` (a fronteira agora tem esta hipótese) e `beat` (os ids que ele tirou da fronteira). Siga o `next` em vez de reler a campanha; um `score` repetido não informa mudança.
+
+`score --from-trace ARQUIVO` (ou `-` para stdin) lê um arquivo `tlcrs.trace.v1` escrito por `tlc-rs --tlcrs-trace-json=ARQUIVO` e deriva `violations` (0 ou 1), `proof` (0 ou 1), `dead_actions` e `states`; guarda as que a campanha declara e pode ser combinado com `--metric` para as demais. Sem `--key`, a chave é `tlc:` mais um hash do veredito, então ler o mesmo resultado duas vezes dá `duplicate`. Uma execução que não decidiu a afirmação (`CONFIG_ERROR`, `SYNTAX_OR_SEMA_ERROR`) é recusada com `context.field`. O ACVC nunca executa o tlc-rs.
+
 ### MCP
 
 `acvc mcp` fala MCP em stdio. Ele não abre o armazenamento. Cada ferramenta sobe o binário `acvc` de novo e devolve a saída desse processo.
@@ -68,7 +94,17 @@ O trabalho passa pelo mesmo binário. `seed`, `record`, `score`, `frontier`, `wh
 }
 ```
 
-Chame a ferramenta `assistant` primeiro, com o argumento opcional `part`. As outras ferramentas são os verbos da CLI. Passe `repo` quando a campanha não está no diretório atual do servidor. Uma página, uma TUI ou um editor que quer os dados chama esse executável. Não reimplementa o grafo.
+Chame a ferramenta `assistant` primeiro, com o argumento opcional `part`. As outras ferramentas são os verbos da CLI. Passe `repo` quando a campanha não está no diretório atual do servidor. `tui`, `web`, `serve`, `obsidian` e `mcp` são para uma pessoa: não são listados e recusam sob o MCP. Todo schema de entrada é fechado. Campo desconhecido, tipo errado, valor fora das opções ou argumento obrigatório ausente falha com `invalid_arguments` e `context.field`; o erro nunca traz texto do parser da linha de comando. O resultado vem como texto e como `structuredContent` (um array vira `{"items": [...]}`), as ferramentas de leitura publicam um `outputSchema` e toda ferramenta traz `readOnlyHint`, `destructiveHint`, `idempotentHint` e `openWorldHint`.
+
+O servidor também oferece o prompt `research_loop` (`prompts/list`, `prompts/get`, argumento opcional `campaign`). Um runner pode listá-lo como comando pronto. O texto são os documentos `como-usar` e `boas-praticas` do `acvc assistant`, no idioma do computador, então não há segunda cópia para manter.
+
+#### Ser avisado quando a fronteira muda
+
+A fronteira de cada campanha é o recurso MCP `acvc://campaign/<nome>/frontier` (`resources/list`, `resources/read`). Ele usa o repositório achado a partir da pasta do servidor. Um agente que espera outros agentes chama `resources/subscribe` uma vez. O servidor então envia `notifications/resources/updated` até 2 segundos depois de uma mudança nessa fronteira, e não envia nada quando uma escrita deixa a fronteira como estava. O servidor olha a pasta do armazenamento duas vezes por segundo e só lê a fronteira de novo quando um arquivo mudou. O aviso é uma dica, não o dado: leia o recurso, ou chame `frontier`, para saber a verdade. `resources/unsubscribe` interrompe o aviso. O contrato operacional canônico também está exposto como os recursos MCP `acvc://contract` e `acvc://contract/<part>` (`resources/list`, `resources/templates/list`, `resources/read`).
+
+#### Configurar um runner
+
+`acvc setup claude-code`, `acvc setup opencode` e `acvc setup antigravity` escrevem a entrada no projeto (`.mcp.json`, `opencode.json`, `.agents/plugins/acvc/mcp_config.json` com `plugin.json`). Primeiro sobem o comando (`--command`, padrão `acvc` no `PATH`) e pedem as ferramentas e o prompt `research_loop`; só gravam se o servidor responder. As outras entradas e chaves ficam. Um arquivo que não é JSON puro (comentários, vírgula final) ou que aninha servidores do OpenCode em `mcp.servers` é recusado e não é tocado. `--dry-run` mostra o arquivo e não grava nada. As chaves saem em ordem alfabética. Uma pessoa executa o `setup`; ele não é uma ferramenta MCP. Uma página, uma TUI ou um editor que quer os dados chama esse executável. Não reimplementa o grafo.
 
 ## Uma campanha
 
@@ -95,11 +131,13 @@ acvc --format text reject --variant <id> --reason "a série diverge no extremo"
 
 Se uma tentativa saiu da lista e você não a rejeitou, a leitura diz quem venceu e que o motivo não foi escrito.
 
-`promote` copia a tentativa que você aprova para um checkout Git que já existe. Esse é o commit do qual você estava afastando os experimentos. As outras tentativas ficam em `.acvc`.
+`promote --dest` materializa a tentativa aprovada numa pasta. `promote --git` faz o mesmo numa worktree Git existente, adiciona os arquivos e cria o commit do qual você estava afastando os experimentos. Nenhum modo remove do destino caminhos ausentes da hipótese. As outras tentativas ficam em `.acvc`.
 
 ```bash
 acvc --format text promote --variant <id> --git <checkout>
 ```
+
+`promote` recusa uma hipótese que não está na fronteira, nos dois modos. O erro `not_on_frontier` diz o status e lista até 20 ids da fronteira, e nada é escrito. Uma pessoa pode passar por cima com `--force --reason "<por quê>"`; o motivo é obrigatório e fica guardado junto com o status que foi superado (o `why` mostra). A variável de ambiente `ACVC_FORCE_PROMOTE` é a política: `deny` (o padrão), `tty` (só com terminal no stdin) ou `allow`; um override recusado falha com `force_denied`. O `promote` do MCP não tem force. Promover a mesma hipótese para o mesmo destino de novo devolve `already_promoted` e não escreve nada; se uma execução parou no meio, o próximo `promote` a termina sem um segundo commit. O `why` aceita vários ids.
 
 Pergunte com `frontier` (quem ainda compete), `why` (uma tentativa), `compare` (duas tentativas) e `recall` (achar uma tentativa pela frase que você escreveu). Não abra `.acvc/graph.sqlite`, o log nem o pack.
 
@@ -109,17 +147,17 @@ O [container-use](https://github.com/dagger/container-use) (Dagger) dá a um age
 
 O container-use cria um environment: um container Dagger, uma worktree e um branch. Os comandos rodam nesse container. As mudanças de arquivo caem nesse branch. O histórico de operações e o estado do container ficam em Git notes. Você inspeciona com `container-use log`, `diff` e `checkout`, e aceita o trabalho com `merge` (fica com os commits do environment) ou `apply` (deixa o diff preparado e escreve o seu commit). Um environment que falhou pode ser apagado. Vários agentes podem trabalhar ao mesmo tempo porque cada um tem o próprio container e o próprio branch.
 
-O ACVC começa com uma pergunta e uma primeira versão dos arquivos (`seed`): o que você acredita, o que está supondo, o que espera conseguir e os arquivos. As versões seguintes são `record`. A aresta diz que tipo de passo foi: `mutate` muda os arquivos, `revert` volta a uma ideia anterior, `revise_premise` muda a própria crença, `synthesize` junta duas ou mais tentativas. Aí você escreve os números. O Git recebe arquivos só quando você faz `promote` da tentativa que aprova.
+O ACVC começa com uma pergunta e uma primeira versão dos arquivos (`seed`): o que você acredita, o que está supondo, o que espera conseguir e os arquivos. As versões seguintes são `record`. A aresta diz que tipo de passo foi: `mutate` muda os arquivos, `revert` volta a uma ideia anterior, `revise_premise` muda a própria crença, `synthesize` junta duas ou mais tentativas. Aí você escreve os números. O Git recebe um commit só quando você executa `promote --git` para a tentativa aprovada.
 
 ### Comparação
 
 | Pergunta | ACVC | container-use |
 | --- | --- | --- |
 | O que é uma tentativa? | Uma versão dos arquivos, a frase que diz o que você acredita, e como ela se liga à versão anterior | Um environment: um container mais um branch Git |
-| Onde ficam as outras tentativas? | Em `.acvc`, até você copiar a que aprova para um checkout Git | Em branches de environment, com commits e Git notes |
+| Onde ficam as outras tentativas? | Em `.acvc`; só a aprovada é materializada com `--dest` ou gravada com `--git` | Em branches de environment, com commits e Git notes |
 | O que o histórico responde? | Quais medições ainda competem, e o motivo que você escreveu quando decidiu que uma tentativa acabou | Quais comandos rodaram, e o diff daquele branch |
 | Como se descarta? | `reject` com um motivo, ou a tentativa fica fora da lista do que ainda compete | Apaga o environment |
-| Como o trabalho escolhido entra no seu branch? | `promote --git` copia esses arquivos para um checkout que já existe | `merge` conserva os commits do environment, ou `apply` prepara o diff |
+| Como o trabalho escolhido entra no seu branch? | `promote --git` materializa e adiciona esses arquivos numa worktree existente e cria um commit | `merge` conserva os commits do environment, ou `apply` prepara o diff |
 | Quem executa o código? | Você. O ACVC guarda a árvore e os números que você informa | O agente executa comandos dentro do container |
 | O que isola a execução? | Nada. O workspace é um diretório que você já tem | O container e a worktree |
 | Para quem serve | Um pesquisador ou um engenheiro comparando abordagens medidas, com ou sem agente | Agentes em paralelo que não podem mexer no seu checkout |
@@ -136,9 +174,7 @@ Precisa dos dois. Um agente pode experimentar dentro de um environment do contai
 
 ## Licença
 
-Uso, estudo e modificação para pesquisa são permitidos quando o resultado não é um produto comercial. Uso comercial não é concedido. Isso inclui freeware, freemium e pesquisa cujo objetivo é gerar software comercial. Esses usos precisam de autorização por escrito de Samuraisatoshi. Veja `LICENSE`.
-
-O terceiro caso abaixo é uma pergunta de SaaS comercial. Executá-lo como produto real exige essa autorização por escrito. Os comandos são os mesmos.
+O ACVC é publicado sob a BSD 3-Clause License. Você pode usar, estudar, modificar e distribuir, inclusive para fins comerciais, desde que conserve o aviso de direitos autorais, a lista de condições e a isenção de garantia. Veja `LICENSE`.
 
 ## Caso A. Um problema matemático
 
@@ -178,10 +214,14 @@ Chame esse id de `<simpson>`. Edite de novo e grave uma expansão em série. Cha
 Pontue cada tentativa com as duas métricas. Estes números contam a história; não são uma execução real:
 
 ```bash
-acvc --format text score --variant <trapezio> --metric residual=1.4e-3 --metric evaluations=400
-acvc --format text score --variant <simpson> --metric residual=2.1e-8 --metric evaluations=80
-acvc --format text score --variant <serie> --metric residual=4.0e-10 --metric evaluations=360
+acvc --format text score --key trapezio-1 --variant <trapezio> --metric residual=1.4e-3 --metric evaluations=400
+acvc --format text score --key simpson-1 --variant <simpson> --metric residual=2.1e-8 --metric evaluations=80
+acvc --format text score --key serie-1 --variant <serie> --metric residual=4.0e-10 --metric evaluations=360
 ```
+
+Todo `score` leva um `--key` à sua escolha (1 a 128 caracteres de `A-Za-z0-9._:-`). Uma chave representa uma tentativa: se uma chamada expirar, envie de novo com a mesma chave e os mesmos números. A resposta diz `duplicate: true` e nada novo é gravado. A mesma chave com outros números falha com `idempotency_conflict`.
+
+Um store gravado pela 0.1.2 pode guardar um trial medido como `-0.0`, cujo id deixou de bater com os números. A próxima leitura dessa variante o repara sozinha, sem comando a rodar. O trial mantém seus números e seu horário. Se outro trial idêntico já ocupa o id reparado, os dois viram um só. Um trial que falha na checagem por qualquer outro motivo nunca é tocado e continua falhando com `integrity_failure`.
 
 Simpson vence o trapézio nos dois números, então a tentativa do trapézio sai da lista do que ainda compete. Simpson e a série permanecem: Simpson usa menos avaliações, a série tem o erro menor. Nenhum dos dois vence nos dois números.
 
@@ -264,9 +304,9 @@ acvc --format text record \
 Chame os três ids de `<homografia>`, `<malha>` e `<mistura>`.
 
 ```bash
-acvc --format text score --variant <homografia> --metric seam=0.42 --metric runtime_ms=80 --metric coverage=0.71
-acvc --format text score --variant <malha> --metric seam=0.18 --metric runtime_ms=640 --metric coverage=0.93
-acvc --format text score --variant <mistura> --metric seam=0.07 --metric runtime_ms=710 --metric coverage=0.93
+acvc --format text score --key homografia-1 --variant <homografia> --metric seam=0.42 --metric runtime_ms=80 --metric coverage=0.71
+acvc --format text score --key malha-1 --variant <malha> --metric seam=0.18 --metric runtime_ms=640 --metric coverage=0.93
+acvc --format text score --key mistura-1 --variant <mistura> --metric seam=0.07 --metric runtime_ms=710 --metric coverage=0.93
 ```
 
 As três podem continuar na lista do que ainda compete. A homografia é a mais rápida e a menos precisa. A malha cobre mais e custa tempo. A mistura tem a emenda mais limpa, a mesma cobertura da malha e um tempo maior, então ela não apaga a malha: a malha continua mais rápida. Leia isso antes de escolher quais arquivos vão para o Git.
@@ -287,8 +327,6 @@ acvc --format text promote --variant <mistura> --git .
 ## Caso C. SQL ou banco de documentos num SaaS de restaurante
 
 Você está escolhendo o banco por trás da venda de comandas. A API HTTP e os testes continuam os mesmos. SQL e um banco de documentos são duas tentativas posteriores dessa única pergunta. Uma campanha tem uma primeira versão, não duas.
-
-Esta comparação é sobre um produto comercial. Usar o ACVC para construir esse produto precisa de autorização por escrito do autor. Veja `LICENSE`.
 
 As métricas são a latência de cauda, as escritas perdidas durante uma partição e a conta mensal. Menor é melhor nas três.
 
@@ -347,8 +385,8 @@ acvc --format text record \
 Pontue os dois armazenamentos. Nenhum conjunto de números domina o outro: o PostgreSQL não perde escritas e custa mais; o banco de documentos é mais rápido, mais barato e perde escritas.
 
 ```bash
-acvc --format text score --variant <postgres> --metric p95_ms=48 --metric lost_writes=0 --metric monthly_usd=220
-acvc --format text score --variant <documento> --metric p95_ms=19 --metric lost_writes=3 --metric monthly_usd=90
+acvc --format text score --key postgres-1 --variant <postgres> --metric p95_ms=48 --metric lost_writes=0 --metric monthly_usd=220
+acvc --format text score --key documento-1 --variant <documento> --metric p95_ms=19 --metric lost_writes=3 --metric monthly_usd=90
 acvc --format text frontier --campaign orders
 acvc --format text compare <postgres> <documento>
 ```

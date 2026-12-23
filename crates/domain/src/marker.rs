@@ -1,5 +1,5 @@
 use crate::codec::{Cursor, push_str};
-use crate::{Error, Hash, Result};
+use crate::{Hash, INTEGRITY_FAILURE, INVALID_INPUT, Result, coded};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Marker {
@@ -11,7 +11,10 @@ pub struct Marker {
 impl Marker {
     pub fn encode(&self) -> Result<Vec<u8>> {
         if self.repo.contains('\n') || self.campaign.contains('\n') {
-            return Err(Error::new("marker fields cannot contain newlines"));
+            return Err(coded(
+                &INVALID_INPUT,
+                "marker fields cannot contain newlines",
+            ));
         }
         let mut out = Vec::new();
         push_str(&mut out, "ACVCMARK1");
@@ -24,7 +27,7 @@ impl Marker {
     pub fn decode(bytes: &[u8]) -> Result<Self> {
         let mut cursor = Cursor::new(bytes);
         if cursor.string()? != "ACVCMARK1" {
-            return Err(Error::new("bad workspace marker"));
+            return Err(coded(&INTEGRITY_FAILURE, "bad workspace marker"));
         }
         let marker = Self {
             repo: cursor.string()?,

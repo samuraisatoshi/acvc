@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use acvc_domain::{Direction, EdgeKind, Hash, ScoreRelation, TreeDiff};
+use acvc_domain::{Direction, EdgeKind, Hash, PromotionView, ScoreRelation, TreeDiff};
 
 #[derive(Clone, Debug)]
 pub struct CampaignReport {
@@ -42,6 +42,7 @@ pub struct StatusReport {
 #[derive(Clone, Debug)]
 pub struct RecordReport {
     pub variant: Hash,
+    pub campaign: String,
     pub tree: Hash,
     pub hashed: usize,
     pub reused: usize,
@@ -52,6 +53,9 @@ pub struct RecordReport {
 pub struct ScoreReport {
     pub trial: Hash,
     pub variant: Hash,
+    pub duplicate: bool,
+    pub created_at: i64,
+    pub metrics: std::collections::BTreeMap<String, f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -66,6 +70,14 @@ pub struct FrontierRow {
     pub variant: Hash,
     pub claim: String,
     pub metrics: BTreeMap<String, f64>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CloudPoint {
+    pub variant: Hash,
+    pub claim: String,
+    pub status: &'static str,
+    pub metrics: Option<BTreeMap<String, f64>>,
 }
 
 #[derive(Clone, Debug)]
@@ -139,6 +151,7 @@ pub struct WhyReport {
     pub on_frontier: bool,
     pub beaten_by: Vec<BeatenBy>,
     pub parent_claims: Vec<String>,
+    pub promotions: Vec<PromotionView>,
 }
 
 #[derive(Clone, Debug)]
@@ -167,4 +180,11 @@ pub struct PromoteReport {
     pub dest: PathBuf,
     pub files: usize,
     pub git: bool,
+    /// An earlier promote of this variant to this destination had finished.
+    pub already_promoted: bool,
+    /// The status the variant had when the promote was decided.
+    pub status: String,
+    pub forced: bool,
+    pub reason: Option<String>,
+    pub commit: Option<String>,
 }

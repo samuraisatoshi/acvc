@@ -5,7 +5,7 @@ use std::process::Command;
 
 use acvc_app::{RecordRequest, SeedRequest};
 use acvc_cli::{init_at, open_at};
-use acvc_domain::{Direction, EdgeKind, MetricSpec};
+use acvc_domain::{Direction, EdgeKind, IdemKey, MetricSpec};
 
 fn scratch(name: &str) -> PathBuf {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -58,15 +58,20 @@ fn context_reads_origin_branch_and_tokens() {
         .unwrap();
     app.score(
         &seeded.variant,
+        &IdemKey::parse("k1").unwrap(),
         &BTreeMap::from([("tests_passed".into(), 1.0)]),
     )
     .unwrap();
     app.score(
         &child.variant,
+        &IdemKey::parse("k2").unwrap(),
         &BTreeMap::from([("tests_passed".into(), 2.0)]),
     )
     .unwrap();
-    assert_eq!(app.spend("engine", "researcher", 1200, "revisão").unwrap(), 1200);
+    assert_eq!(
+        app.spend("engine", "researcher", 1200, "revisão").unwrap(),
+        1200
+    );
 
     let report = app.context("engine").unwrap();
     assert_eq!(report.agents, vec!["researcher".to_string()]);
@@ -109,9 +114,10 @@ fn context_reads_origin_branch_and_tokens() {
             agent: "researcher".into(),
         })
         .unwrap_err();
-    assert_eq!(err.message, "campaign already has an origin");
+    assert_eq!(err.message(), "campaign already has an origin");
     app.score(
         &child.variant,
+        &IdemKey::parse("k3").unwrap(),
         &BTreeMap::from([("tests_passed".into(), 1.0)]),
     )
     .unwrap();
@@ -154,7 +160,7 @@ fn guide_names_context_before_the_other_commands() {
         String::from_utf8_lossy(&output.stderr)
     );
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("\"read_first\":\"context\""), "{text}");
+    assert!(text.contains("\"read_first\":\"context --view summary\""), "{text}");
     assert!(text.contains("O mapa da campanha aberta"), "{text}");
     assert!(!text.contains("64 arquivos"), "{text}");
     assert!(!text.contains("o problema em uma frase"), "{text}");

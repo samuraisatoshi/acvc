@@ -13,15 +13,18 @@ use rusqlite::params;
 
 use crate::db::meta_set;
 use crate::error::{io_err, sql_err};
-use crate::objects::{self, Located, Objects};
+use crate::logfile;
+use crate::objects::{Located, Objects};
+use crate::objlock::Mode;
 
 const PACK_HEADER: &[u8; 8] = b"ACVCPAK1";
-const LOG_HEADER: &[u8; 8] = b"ACVCLOG1";
+use crate::logfile::HEADER as LOG_HEADER;
 const RECORD_HEAD: u64 = 32 + 1 + 8 + 8;
 
 impl Objects {
     pub(crate) fn pack_blobs(&self) -> Result<PackReport> {
         let _gate = self.lock_gate()?;
+        let _held = self.lock_file(Mode::Exclusive)?;
         let report = self.append_cold_blobs()?;
         self.rewrite_hot_log()?;
         self.reconcile_locked()?;
@@ -29,27 +32,23 @@ impl Objects {
     }
 
     pub(crate) fn reconcile_locked(&self) -> Result<()> {
-        let log_at = index_log(&self.log_path())?;
-        let pack_at = index_pack(&self.pack_path())?;
-        let conn = self.db.lock()?;
-        let tx = conn
-            .unchecked_transaction()
-            .map_err(|err| sql_err(err, "pack reconcile"))?;
-        for (hash, row) in &log_at {
-            upsert(&tx, hash, row.offset, row.len, row.kind, 0, 0)?;
-        }
-        for (hash, row) in &pack_at {
-            if log_at.contains_key(hash) {
-                continue;
-            }
-            upsert(&tx, hash, row.offset, row.len, row.kind, 1, row.clen)?;
-        }
         let len = fs::metadata(self.log_path())
             .map_err(|err| io_err(err, "stat log", &self.log_path()))?
             .len();
-        meta_set(&tx, "log_end", &len.to_string())?;
-        tx.commit().map_err(|err| sql_err(err, "pack reconcile"))?;
-        Ok(())
+        let log_at = index_log(&self.log_path())?;
+        let pack_at = index_pack(&self.pack_path())?;
+        self.db.write("pack reconcile", |tx| {
+            for (hash, row) in &log_at {
+                upsert(tx, hash, row.offset, row.len, row.kind, 0, 0)?;
+            }
+            for (hash, row) in &pack_at {
+                if log_at.contains_key(hash) {
+                    continue;
+                }
+                upsert(tx, hash, row.offset, row.len, row.kind, 1, row.clen)?;
+            }
+            meta_set(tx, "log_end", &len.to_string())
+        })
     }
 
     fn append_cold_blobs(&self) -> Result<PackReport> {
@@ -86,9 +85,13 @@ impl Objects {
                 mark_packed(&self.db, &hash, row.offset, row.len, row.clen)?;
                 continue;
             }
-            let (kind, payload) = objects::read_record(&self.log_path(), offset, len)?;
+            let (kind, payload) = logfile::read_record(&self.log_path(), offset, len)?;
             if kind != 0 || Hash::blob(&payload) != hash {
-                return Err(acvc_domain::Error::new("cold blob mismatch").ctx("hash", hex));
+                return Err(acvc_domain::coded(
+                    &acvc_domain::INTEGRITY_FAILURE,
+                    "cold blob mismatch",
+                )
+                .ctx("hash", hex));
             }
             let compressed = deflate(&payload)?;
             let at = file
@@ -135,9 +138,13 @@ impl Objects {
         out.write_all(LOG_HEADER)
             .map_err(|err| io_err(err, "write log", &next))?;
         for (hex, offset, len, kind) in rows {
-            let (actual, payload) = objects::read_record(&self.log_path(), offset, len)?;
+            let (actual, payload) = logfile::read_record(&self.log_path(), offset, len)?;
             if actual != kind {
-                return Err(acvc_domain::Error::new("hot object kind mismatch").ctx("hash", hex));
+                return Err(acvc_domain::coded(
+                    &acvc_domain::INTEGRITY_FAILURE,
+                    "hot object kind mismatch",
+                )
+                .ctx("hash", hex));
             }
             out.write_all(&[kind])
                 .map_err(|err| io_err(err, "write log", &next))?;
@@ -180,7 +187,10 @@ pub(crate) fn read_packed(path: &Path, located: &Located) -> Result<(u8, Vec<u8>
     let raw_len = u64::from_le_bytes(raw_buf);
     let comp_len = u64::from_le_bytes(comp_buf);
     if raw_len != located.len || comp_len != located.clen || kind[0] != located.kind {
-        return Err(acvc_domain::Error::new("pack record mismatch"));
+        return Err(acvc_domain::coded(
+            &acvc_domain::INTEGRITY_FAILURE,
+            "pack record mismatch",
+        ));
     }
     let mut compressed = vec![0u8; comp_len as usize];
     file.read_exact(&mut compressed)
@@ -196,19 +206,22 @@ fn mark_packed(
     raw_len: u64,
     comp_len: u64,
 ) -> Result<()> {
-    let conn = db.lock()?;
-    let changed = conn
-        .execute(
-            "UPDATE objects SET offset = ?2, len = ?3, kind = 0, loc = 1, clen = ?4 WHERE hash = ?1",
-            params![hash.to_hex(), offset as i64, raw_len as i64, comp_len as i64],
-        )
-        .map_err(|err| sql_err(err, "mark packed"))?;
-    if changed != 1 {
-        return Err(
-            acvc_domain::Error::new("packed blob missing from index").ctx("hash", hash.to_hex())
-        );
-    }
-    Ok(())
+    db.write("mark packed", |tx| {
+        let changed = tx
+            .execute(
+                "UPDATE objects SET offset = ?2, len = ?3, kind = 0, loc = 1, clen = ?4 WHERE hash = ?1",
+                params![hash.to_hex(), offset as i64, raw_len as i64, comp_len as i64],
+            )
+            .map_err(|err| sql_err(err, "mark packed"))?;
+        if changed != 1 {
+            return Err(acvc_domain::coded(
+                &acvc_domain::INTEGRITY_FAILURE,
+                "packed blob missing from index",
+            )
+            .ctx("hash", hash.to_hex()));
+        }
+        Ok(())
+    })
 }
 
 fn upsert(
@@ -260,7 +273,8 @@ fn open_pack(path: &Path) -> Result<File> {
         .map_err(|err| io_err(err, "read pack", path))?;
     if &magic != PACK_HEADER {
         return Err(
-            acvc_domain::Error::new("bad pack magic").ctx("path", path.display().to_string())
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "bad pack magic")
+                .ctx("path", path.display().to_string()),
         );
     }
     Ok(file)
@@ -294,7 +308,8 @@ fn index_pack(path: &Path) -> Result<BTreeMap<Hash, Indexed>> {
         .map_err(|err| io_err(err, "read pack", path))?;
     if &magic != PACK_HEADER {
         return Err(
-            acvc_domain::Error::new("bad pack magic").ctx("path", path.display().to_string())
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "bad pack magic")
+                .ctx("path", path.display().to_string()),
         );
     }
     let mut pos = 8u64;
@@ -317,7 +332,10 @@ fn index_pack(path: &Path) -> Result<BTreeMap<Hash, Indexed>> {
         let comp_len = u64::from_le_bytes(comp_buf);
         let next = pos + RECORD_HEAD + comp_len;
         if next > len {
-            return Err(acvc_domain::Error::new("truncated pack").ctx("offset", pos));
+            return Err(
+                acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, "truncated pack")
+                    .ctx("offset", pos),
+            );
         }
         out.insert(
             Hash::from_bytes(hash_buf),
@@ -340,7 +358,7 @@ fn index_log(path: &Path) -> Result<BTreeMap<Hash, Indexed>> {
         .len();
     let mut pos = LOG_HEADER.len() as u64;
     while pos < file_len {
-        let (kind, payload) = objects::read_record(path, pos, {
+        let (kind, payload) = logfile::read_record(path, pos, {
             let mut file = File::open(path).map_err(|err| io_err(err, "open log", path))?;
             file.seek(SeekFrom::Start(pos + 1))
                 .map_err(|err| io_err(err, "seek log", path))?;
@@ -352,7 +370,13 @@ fn index_log(path: &Path) -> Result<BTreeMap<Hash, Indexed>> {
         let hash = match kind {
             0 => Hash::blob(&payload),
             1 => Hash::tree(&payload),
-            other => return Err(acvc_domain::Error::new("unknown object kind").ctx("kind", other)),
+            other => {
+                return Err(acvc_domain::coded(
+                    &acvc_domain::INTEGRITY_FAILURE,
+                    "unknown object kind",
+                )
+                .ctx("kind", other));
+            }
         };
         out.insert(
             hash,
@@ -372,16 +396,24 @@ fn deflate(raw: &[u8]) -> Result<Vec<u8>> {
     let mut enc = ZlibEncoder::new(Vec::new(), Compression::default());
     enc.write_all(raw)
         .and_then(|_| enc.finish())
-        .map_err(|err| acvc_domain::Error::new(err.to_string()).ctx("op", "deflate"))
+        .map_err(|err| {
+            acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, err.to_string())
+                .ctx("op", "deflate")
+        })
 }
 
 fn inflate(compressed: &[u8], raw_len: usize) -> Result<Vec<u8>> {
     let mut dec = ZlibDecoder::new(compressed);
     let mut out = Vec::new();
-    dec.read_to_end(&mut out)
-        .map_err(|err| acvc_domain::Error::new(err.to_string()).ctx("op", "inflate"))?;
+    dec.read_to_end(&mut out).map_err(|err| {
+        acvc_domain::coded(&acvc_domain::INTEGRITY_FAILURE, err.to_string()).ctx("op", "inflate")
+    })?;
     if out.len() != raw_len {
-        return Err(acvc_domain::Error::new("inflated length mismatch").ctx("len", out.len()));
+        return Err(acvc_domain::coded(
+            &acvc_domain::INTEGRITY_FAILURE,
+            "inflated length mismatch",
+        )
+        .ctx("len", out.len()));
     }
     Ok(out)
 }

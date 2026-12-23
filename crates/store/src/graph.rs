@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use acvc_domain::Result;
+use rusqlite::Transaction;
 
 use crate::db::Db;
 
@@ -15,5 +16,13 @@ impl Graph {
 
     pub(crate) fn lock(&self) -> Result<std::sync::MutexGuard<'_, rusqlite::Connection>> {
         self.db.lock()
+    }
+
+    pub(crate) fn write<T>(
+        &self,
+        op: &str,
+        body: impl FnMut(&Transaction<'_>) -> Result<T>,
+    ) -> Result<T> {
+        self.db.write(op, body)
     }
 }
