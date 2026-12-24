@@ -2,6 +2,12 @@
 
 [English](README.md) · [Português](README.pt-BR.md)
 
+> [!IMPORTANT]
+> **O ACVC foi renomeado e sucedido pelo [Parabok](https://github.com/samuraisatoshi/parabok).**
+>
+> O desenvolvimento ativo, as releases, a CLI (`parabok`) e o servidor MCP (`parabok mcp`) continuam em **[github.com/samuraisatoshi/parabok](https://github.com/samuraisatoshi/parabok)**.
+> Este repositório permanece disponível como arquivo legado da `v0.2.0` e do histórico anterior.
+
 O ACVC (Agent Code Variant Control) é o lugar em que um agente de código guarda as tentativas que não devem virar commit.
 
 Um agente testa muitas versões da mesma mudança. Colocar cada tentativa que falhou no Git enche o repositório, e o agente seguinte se perde nesse histórico. O ACVC registra cada tentativa como uma hipótese: a ideia, os arquivos e a medição. Você vê quais tentativas ainda competem. O Git recebe uma árvore, a que você aprova.
